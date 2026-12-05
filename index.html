@@ -97,7 +97,6 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
     <input id="as" placeholder="Supermercat" aria-label="Supermercat" data-ac="s">
     <button class="btn">Afegeix</button>
   </form>
-  <div id="habs"></div>
   <div id="lista"></div>
   <div class="tools" id="ltools"><span class="note">Toca un producte quan el posis al carro.</span><button class="btn ghost" id="vaciar">Buida la llista</button></div>
 </div></section>
@@ -112,6 +111,14 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
 .back{background:none;border:0;color:var(--g2);font-weight:700;min-height:40px;padding:0 4px;margin-bottom:4px}
 .edfoot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:18px}
 </style>
+<section class="view" id="v-habs"><div class="wrap">
+  <form class="add" id="fhab" autocomplete="off">
+    <input id="hn" placeholder="Producte habitual" aria-label="Producte habitual" data-ac="i">
+    <input id="hs" placeholder="Supermercat" aria-label="Supermercat" data-ac="s">
+    <button class="btn">Desa</button>
+  </form>
+  <div id="habs"></div>
+</div></section>
 <section class="view" id="v-recetas"><div class="wrap"><div id="recetas"></div></div></section>
 
 <style>
@@ -156,7 +163,7 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
 </main>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;z-index:5}
 nav button{background:none;border:0;min-height:46px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;font-weight:700;color:var(--mute);position:relative}
 nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--g2);background:var(--soft)}
@@ -187,6 +194,10 @@ nav em{position:absolute;top:2px;left:calc(50% + 5px);background:var(--t);color:
 .hchips .hk{color:var(--g2);font-weight:700}
 .hchips.ed button{border-style:dashed}
 .hchips .hx{color:var(--t);font-weight:700;font-size:16px;line-height:1}
+.hb.on .ck{background:var(--c,var(--g2));box-shadow:inset 0 0 0 3px var(--card)}
+.hb.on b{color:var(--mute)}
+div.hb{cursor:default}.hb .nm{flex:1;display:flex;align-items:baseline;gap:8px;min-width:0}.hb .nm small{color:var(--mute);font-size:12px;margin-left:auto}
+.hb .x{width:36px;height:36px;font-size:18px;flex:none}
 #sug{position:absolute;z-index:7;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);overflow:hidden}
 #sug button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);min-height:42px;padding:0 14px;font-size:15px}
 #sug button:first-child{border-top:0}
@@ -207,6 +218,7 @@ nav em{position:absolute;top:2px;left:calc(50% + 5px);background:var(--t);color:
 <nav>
   <button data-v="platos" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><circle cx="12" cy="13" r="3.5"/><path d="M4 4v5M2.5 4v3a1.5 1.5 0 003 0V4M21 4c-1.5 1-2 3-2 5h2v11"/></svg>Plats</button>
   <button data-v="lista"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h11L21 7H6"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>Llista<em id="badge" hidden></em></button>
+  <button data-v="habs"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Habituals</button>
   <button data-v="recetas"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>Receptes</button>
   <button data-v="preus"><svg viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 011-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/></svg>Preus</button>
 </nav>
@@ -314,13 +326,13 @@ function twice(btn,key,label,fn){
 const pl=(n,a,b)=>`${n} ${n===1?a:b}`;
 
 /* ---------- pintar ---------- */
-const TT={platos:'Plats',lista:'Llista de la compra',recetas:'Receptes',preus:'Preus'};
+const TT={platos:'Plats',habs:'Habituals',lista:'Llista de la compra',recetas:'Receptes',preus:'Preus'};
 function render(){
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   $('#ttl').textContent=TT[view];
   const n=S.lista.length;$('#badge').hidden=!n;$('#badge').textContent=n;
-  ({platos:rPlatos,lista:rLista,recetas:rRecetas,preus:rPreus})[view]();
+  ({platos:rPlatos,habs:rHabs,lista:rLista,recetas:rRecetas,preus:rPreus})[view]();
 }
 const SENSE='Sense categoria';
 const catOf=p=>String(p.cat||'').trim();
@@ -347,11 +359,13 @@ function rPlatos(){
   $('#platos').innerHTML=h;
 }
 /* ---------- seccions (passadissos) i habituals: documents de la col·lecció app ---------- */
-const SECS=['Fruita i verdura','Carn i peix','Làctics i ous','Forn','Rebost','Congelats','Begudes','Neteja i higiene','Altres'];
+const SECS=['Fruita i verdura','Carn i peix','Làctics i ous','Forn','Rebost','Congelats','Begudes','Neteja','Higiene','Mascotes','Altres'];
 const deacc=s=>norm(s).normalize('NFD').replace(/[̀-ͯ]/g,'');
 const KW=[
+ ['Mascotes',['sorra','arena','menjar de gat','menjar per a gat','menjar del gat','menjar de gos','menjar per a gos','menjar del gos','comida de gato','comida para gato','comida de perro','comida para perro','pinso','pienso','gat ','gats','gato','gos ','gossos','perro','mascot','antiparasit','pipeta','arenero']],
  ['Congelats',['congelat','gelat','helado']],
- ['Neteja i higiene',['detergent','sabo','jabon','paper','lleixiu','lejia','xampu','champu','gel ','rentaplats','lavavajillas','suavitzant','suavizante','esponj','desodorant','pasta de dents','compres','bosses','bolsas','fregall','estropajo']],
+ ['Neteja',['detergent','lleixiu','llexiu','lejia','rentaplats','rentavaixell','lavavajillas','suavitzant','suavizante','fregall','estropajo','bayeta','baieta','fregona','mocho','netejavidres','limpiacristales','limpiador','netejador','multiusos','desinfectant','desinfectante','amonia','amoniaco','abrillantador','sal per al rentaplats','sabo de rentar','sabo per a la roba','jabon de ropa','jabon para la ropa','bosses d\'escombraries','bosses de brossa','bolsas de basura','paper de cuina','paper de cuina','rotllo de cuina','papel de cocina','paper d\'alumini','paper de forn','film','guants','guantes','ambientador','insecticida','escombra','escoba','recanvi de fregona','neteja','limpieza','friegasuelos','fregaterres']],
+ ['Higiene',['sabo','jabon','gel ','gel de bany','xampu','champu','condicionador','acondicionador','desodorant','pasta de dents','dentifrici','dentifrico','raspall de dents','cepillo de dientes','fil dental','colutori','enjuague','paper','papel higienico','compres','tampo','salvaslip','bastonets','bastoncillos','cotons','algodon','crema','locio','locion','protector solar','maquineta','cuchilla','afaitar','afeitar','colonia','perfum','tovallolet','toallita','bolquer','panal','mocador','panuelo','pintallavis','maquillatge','esmalt','tiretes','tiritas','higiene']],
  ['Begudes',['aigua','agua','vi ','vino','cervesa','cerveza','suc ','sucs','zumo','refresc','cola ','cava ','te ','infusio']],
  ['Làctics i ous',['llet','leche','iogurt','yogur','formatge','queso','mantega','mantequilla','nata','ous ','ou ','huevo','kefir','mato ']],
  ['Carn i peix',['pollastre','pollo','porc','cerdo','vedella','ternera','carn','carne','xoric','chorizo','pernil','jamon','botifarr','salmo','lluc','merluza','peix','pescado','gamba','calamar','bacalla','bacalao','llom','lomo','hamburgues','salsitx','salchich','pit de','pechuga','conill','conejo','xai','cordero','sepia','musclo','mejillon','fuet','bacon','cansalada','tonyina fresca']],
@@ -369,14 +383,15 @@ let habEdit=false,pasKey=null;
 
 function rHabs(){
   const H=habs();
-  let h=`<div class="hhead"><b>Habituals</b><button class="lnk" id="habed">${habEdit?'Fet':(H.length?'Edita':'+ Afegeix')}</button></div>`;
-  if(H.length)h+=`<div class="hchips${habEdit?' ed':''}">${H.map(d=>{const on=inList(d.n,d.s);return`<button data-hab="${e(d.id)}" class="${on?'in':''}" aria-label="${habEdit?'Treu '+e(d.n)+' dels habituals':(on?e(d.n)+' ja és a la llista':'Afegeix '+e(d.n)+' a la llista')}">${habEdit?'<span class="hx">×</span>':(on?'<span class="hk">✓</span>':'+ ')}${e(d.n)}${d.s?`<small>${e(d.s)}</small>`:''}</button>`}).join('')}</div>`;
-  else if(!habEdit)h+=`<p class="note" style="margin-top:0">Desa-hi el que compreu sempre i l'afegiràs a la llista amb un toc.</p>`;
-  if(habEdit)h+=`<form class="add" id="fhab" autocomplete="off" style="margin:8px 0 0"><input id="hn" placeholder="Producte habitual" aria-label="Producte habitual" data-ac="i"><input id="hs" placeholder="Supermercat" aria-label="Supermercat" data-ac="s"><button class="btn">Desa</button></form>`;
-  $('#habs').innerHTML=h;
+  if(!H.length){habEdit=false;$('#habs').innerHTML=`<div class="empty"><b>Encara no tens productes habituals</b>Escriu a dalt el que compres sovint: llet, pa, sabó, lleixiu, sorra del gat… Després, un toc i a la llista.</div>`;return}
+  const by=new Map();H.forEach(d=>{const s=secOf(d.n);if(!by.has(s))by.set(s,[]);by.get(s).push(d)});
+  let out=`<div class="hhead"><span class="note" style="margin:0">${habEdit?'Toca la × per treure un producte.':'Toca un producte per afegir-lo o treure\'l de la llista.'}</span><button class="lnk" id="habed">${habEdit?'Fet':'Edita'}</button></div>`;
+  out+=SECS.filter(s=>by.has(s)).map(s=>`<h2 class="cath">${e(s)}<span>${by.get(s).length}</span></h2><div class="shop">${by.get(s).map(d=>{const on=inList(d.n,d.s),c=color(norm(d.s));
+    return habEdit?`<div class="it hb"><span class="nm"><b>${e(d.n)}</b>${d.s?`<small>${e(d.s)}</small>`:''}</span><button class="x" data-hab="${e(d.id)}" aria-label="Treu ${e(d.n)} dels habituals">×</button></div>`
+    :`<button class="it hb${on?' on':''}" data-hab="${e(d.id)}" aria-pressed="${on}" style="--c:${c}"><span class="ck"></span><span><b>${e(d.n)}</b>${d.s?`<small>${e(d.s)}</small>`:''}</span></button>`}).join('')}</div>`).join('');
+  $('#habs').innerHTML=out;
 }
 function rLista(){
-  rHabs();
   const g=new Map();S.lista.forEach(i=>{const k=norm(i.s);if(!g.has(k))g.set(k,{s:i.s||'Sense supermercat',it:[]});g.get(k).it.push(i)});
   const names=Object.fromEntries(S.platos.map(p=>[p.id,p.nombre]));
   const groups=[...g.entries()].sort((a,b)=>(a[0]?0:1)-(b[0]?0:1)||a[1].s.localeCompare(b[1].s,'ca'));
@@ -444,11 +459,12 @@ document.addEventListener('click',ev=>{
   if(t.dataset.v){view=t.dataset.v;editing=null;render();scrollTo(0,0);return}
   if(t.dataset.go){view=t.dataset.go;render();if(view==='recetas')$('#nuevo').click();return}
   if(t.dataset.fc!=null){fcat=t.dataset.fc;try{localStorage.setItem('filtre-cat',fcat)}catch(_){}rPlatos();return}
-  if(t.id==='habed'){habEdit=!habEdit;rHabs();if(habEdit)$('#hn').focus();return}
+  if(t.id==='habed'){habEdit=!habEdit;rHabs();return}
   if(t.dataset.hab){const d=appDoc(t.dataset.hab);if(!d)return;
     if(habEdit){del('app',d.id);toast('Tret dels habituals: '+d.n);rHabs();return}
-    if(inList(d.n,d.s)){toast('Ja és a la llista: '+d.n);return}
-    snap('Afegit: '+d.n);put('lista',{id:uid(),n:d.n,s:d.s||'',p:[],m:true,t:Date.now()});render();return}
+    const x=S.lista.find(y=>norm(y.n)===norm(d.n)&&norm(y.s)===norm(d.s));
+    if(x){if(x.m&&!(x.p||[]).length){snap('Tret de la llista: '+d.n);del('lista',x.id);render()}else toast('Ja és a la llista per a un plat: '+d.n);return}
+    snap('Afegit a la llista: '+d.n);put('lista',{id:uid(),n:d.n,s:d.s||'',p:[],m:true,t:Date.now()});render();return}
   if(t.dataset.pas!=null){pasKey=t.dataset.pas;rPas();$('#pas').hidden=false;$('#pasx').focus();return}
   if(t.dataset.p){const p=S.platos.find(x=>x.id===t.dataset.p);if(!p)return;
     if(selected().has(p.id)){snap(`Tret: ${p.nombre}`);quitarPlato(p.id)}else{snap(`${p.nombre}: ingredients afegits`);addPlato(p)}
