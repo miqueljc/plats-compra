@@ -112,9 +112,10 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
 .edfoot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:18px}
 </style>
 <section class="view" id="v-habs"><div class="wrap">
-  <form class="add" id="fhab" autocomplete="off">
+  <form class="add add2" id="fhab" autocomplete="off">
     <input id="hn" placeholder="Producte habitual" aria-label="Producte habitual" data-ac="i">
     <input id="hs" placeholder="Supermercat" aria-label="Supermercat" data-ac="s">
+    <input id="hc" placeholder="Categoria (opcional)" aria-label="Categoria" data-ac="hc">
     <button class="btn">Desa</button>
   </form>
   <div id="habs"></div>
@@ -198,6 +199,14 @@ nav em{position:absolute;top:2px;left:calc(50% + 5px);background:var(--t);color:
 .hb.on b{color:var(--mute)}
 div.hb{cursor:default}.hb .nm{flex:1;display:flex;align-items:baseline;gap:8px;min-width:0}.hb .nm small{color:var(--mute);font-size:12px;margin-left:auto}
 .hb .x{width:36px;height:36px;font-size:18px;flex:none}
+[data-drag]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dclone{position:fixed!important;z-index:30;pointer-events:none;opacity:.95;box-shadow:0 14px 34px rgba(0,0,0,.35);transform:scale(1.03);overflow:hidden;margin:0!important;background:var(--card);border-radius:14px;list-style:none}
+.dghost{opacity:.35}
+body.dragging{touch-action:none}
+.cath[data-drag]{cursor:grab}
+.grp{display:block}
+.add2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.add2 .btn{grid-column:auto}
 #sug{position:absolute;z-index:7;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);overflow:hidden}
 #sug button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);min-height:42px;padding:0 14px;font-size:15px}
 #sug button:first-child{border-top:0}
@@ -337,24 +346,31 @@ function render(){
 const SENSE='Sense categoria';
 const catOf=p=>String(p.cat||'').trim();
 const cats=()=>{const m=new Map();S.platos.forEach(p=>{const c=catOf(p);if(c&&!m.has(norm(c)))m.set(norm(c),c)});return[...m.values()].sort((a,b)=>a.localeCompare(b,'ca'))};
-function grups(list){
-  const m=new Map();list.forEach(p=>{const k=norm(catOf(p));if(!m.has(k))m.set(k,{c:catOf(p)||SENSE,it:[]});m.get(k).it.push(p)});
-  return[...m.entries()].sort((a,b)=>(a[0]?0:1)-(b[0]?0:1)||a[1].c.localeCompare(b[1].c,'ca')).map(x=>x[1]);
+const ordKey=o=>typeof o.o==='number'?o.o:(o.t||0);
+/* agrupa per categoria respectant l'ordre desat (doc app/<key>); '' = sense categoria */
+function grupsOrd(list,catFn,key,fallback){
+  const m=new Map();list.forEach(x=>{const c=catFn(x),k=norm(c);if(!m.has(k))m.set(k,{c:c||SENSE,k:c,it:[]});m.get(k).it.push(x)});
+  const d=appDoc(key),ord=(d&&Array.isArray(d.ordre)?d.ordre:[]).map(norm);
+  const rank=k=>{const i=ord.indexOf(k);if(i>=0)return i;if(!k)return 1e6;const f=fallback?fallback(k):-1;return 1e3+(f>=0?f:500)};
+  const G=[...m.entries()].sort((a,b)=>rank(a[0])-rank(b[0])||a[1].c.localeCompare(b[1].c,'ca')).map(x=>x[1]);
+  G.forEach(g=>g.it.sort((a,b)=>ordKey(a)-ordKey(b)));return G;
 }
+const grups=list=>grupsOrd(list,catOf,'cats-plats');
 let fcat=(()=>{try{return localStorage.getItem('filtre-cat')||''}catch(_){return''}})();
 function rPlatos(){
   const sel=selected();
   if(!S.platos.length){$('#platos').innerHTML=`<div class="empty"><b>Encara no tens plats</b>Crea'ls a la pestanya Receptes.<br><br><button class="btn" data-go="recetas">Crea el meu primer plat</button>${S.lista.length?'':'<br><br><button class="btn ghost" id="imp">Carrega les dades de la versió de Claude</button>'}</div>`;return}
   const cs=cats(),hasSense=S.platos.some(p=>!catOf(p));
   if(fcat&&!cs.some(c=>norm(c)===fcat)&&!(fcat==='-'&&hasSense))fcat='';
-  const card=p=>{const on=sel.has(p.id);return`<button class="dish${on?' sel':''}" data-p="${e(p.id)}" aria-pressed="${on}"><h3>${e(p.nombre||'Sense nom')}</h3><small>${pl((p.ings||[]).length,'ingredient','ingredients')}</small><span class="st">${on?'A la llista · toca per treure':'Afegeix a la llista'}</span></button>`};
+  const card=p=>{const on=sel.has(p.id);return`<button class="dish${on?' sel':''}" data-p="${e(p.id)}" data-drag="it" data-id="${e(p.id)}" aria-pressed="${on}"><h3>${e(p.nombre||'Sense nom')}</h3><small>${pl((p.ings||[]).length,'ingredient','ingredients')}</small><span class="st">${on?'A la llista · toca per treure':'Afegeix a la llista'}</span></button>`};
   let h='';
   if(cs.length){
-    const opts=[['','Tots'],...cs.map(c=>[norm(c),c]),...(hasSense?[['-',SENSE]]:[])];
+    const opts=[['','Tots'],...grups(S.platos).map(g=>g.k).filter(Boolean).map(c=>[norm(c),c]),...(hasSense?[['-',SENSE]]:[])];
     h+=`<div class="fchips" role="group" aria-label="Filtra per categoria">${opts.map(([k,l])=>`<button data-fc="${e(k)}" aria-pressed="${fcat===k}" class="${fcat===k?'on':''}">${e(l)}</button>`).join('')}</div>`;
     const list=S.platos.filter(p=>!fcat||(fcat==='-'?!catOf(p):norm(catOf(p))===fcat));
-    h+=grups(list).map(G=>`<h2 class="cath">${e(G.c)}<span>${G.it.length}</span></h2><div class="grid">${G.it.map(card).join('')}</div>`).join('');
-  }else h+=`<div class="grid">${S.platos.map(card).join('')}</div><p class="note">Pots agrupar els plats posant-los una categoria a Receptes.</p>`;
+    h+=grups(list).map(G=>`<section class="grp" data-cat="${e(G.k)}"><h2 class="cath"${fcat?'':' data-drag="cat"'}>${e(G.c)}<span>${G.it.length}</span></h2><div class="grid" data-items>${G.it.map(card).join('')}</div></section>`).join('');
+    h+=`<p class="note">Mantén premut un plat per moure'l${fcat?'':', o el títol d\'una categoria per canviar-ne l\'ordre'}.</p>`;
+  }else h+=`<section class="grp" data-cat=""><div class="grid" data-items>${grups(S.platos).flatMap(G=>G.it).map(card).join('')}</div></section><p class="note">Mantén premut un plat per moure'l. Pots agrupar els plats posant-los una categoria a Receptes.</p>`;
   if(sel.size)h+=`<p class="note">${pl(sel.size,'plat','plats')} a la llista.</p>`;
   $('#platos').innerHTML=h;
 }
@@ -381,14 +397,16 @@ const habs=()=>S.app.filter(d=>d.id.startsWith('h-')&&norm(d.n)).sort((a,b)=>a.n
 const inList=(n,s)=>S.lista.some(x=>norm(x.n)===norm(n)&&norm(x.s)===norm(s));
 let habEdit=false,pasKey=null;
 
+const habCat=d=>String(d.cat||'').trim()||secOf(d.n);
+const habCats=()=>{const m=new Map();[...SECS,...habs().map(habCat)].forEach(c=>{if(c&&!m.has(norm(c)))m.set(norm(c),c)});return[...m.values()]};
 function rHabs(){
   const H=habs();
   if(!H.length){habEdit=false;$('#habs').innerHTML=`<div class="empty"><b>Encara no tens productes habituals</b>Escriu a dalt el que compres sovint: llet, pa, sabó, lleixiu, sorra del gat… Després, un toc i a la llista.</div>`;return}
-  const by=new Map();H.forEach(d=>{const s=secOf(d.n);if(!by.has(s))by.set(s,[]);by.get(s).push(d)});
-  let out=`<div class="hhead"><span class="note" style="margin:0">${habEdit?'Toca la × per treure un producte.':'Toca un producte per afegir-lo o treure\'l de la llista.'}</span><button class="lnk" id="habed">${habEdit?'Fet':'Edita'}</button></div>`;
-  out+=SECS.filter(s=>by.has(s)).map(s=>`<h2 class="cath">${e(s)}<span>${by.get(s).length}</span></h2><div class="shop">${by.get(s).map(d=>{const on=inList(d.n,d.s),c=color(norm(d.s));
-    return habEdit?`<div class="it hb"><span class="nm"><b>${e(d.n)}</b>${d.s?`<small>${e(d.s)}</small>`:''}</span><button class="x" data-hab="${e(d.id)}" aria-label="Treu ${e(d.n)} dels habituals">×</button></div>`
-    :`<button class="it hb${on?' on':''}" data-hab="${e(d.id)}" aria-pressed="${on}" style="--c:${c}"><span class="ck"></span><span><b>${e(d.n)}</b>${d.s?`<small>${e(d.s)}</small>`:''}</span></button>`}).join('')}</div>`).join('');
+  const G=grupsOrd(H,habCat,'cats-habs',k=>SECS.map(norm).indexOf(k));
+  let out=`<div class="hhead"><span class="note" style="margin:0">${habEdit?'Toca la × per treure un producte.':'Toca per afegir o treure de la llista. Mantén premut per moure.'}</span><button class="lnk" id="habed">${habEdit?'Fet':'Edita'}</button></div>`;
+  out+=G.map(g=>`<section class="grp" data-cat="${e(g.k)}"><h2 class="cath" data-drag="cat">${e(g.c)}<span>${g.it.length}</span></h2><div class="shop" data-items>${g.it.map(d=>{const on=inList(d.n,d.s),c=color(norm(d.s));
+    return habEdit?`<div class="it hb" data-drag="it" data-id="${e(d.id)}"><span class="nm"><b>${e(d.n)}</b>${d.s?`<small>${e(d.s)}</small>`:''}</span><button class="x" data-hab="${e(d.id)}" aria-label="Treu ${e(d.n)} dels habituals">×</button></div>`
+    :`<button class="it hb${on?' on':''}" data-hab="${e(d.id)}" data-drag="it" data-id="${e(d.id)}" aria-pressed="${on}" style="--c:${c}"><span class="ck"></span><span><b>${e(d.n)}</b>${d.s?`<small>${e(d.s)}</small>`:''}</span></button>`}).join('')}</div></section>`).join('');
   $('#habs').innerHTML=out;
 }
 function rLista(){
@@ -419,7 +437,7 @@ function rRecetas(){
   if(editing){const p=S.platos.find(x=>x.id===editing);if(p)return rEditor(p);editing=null}
   const ej=S.platos.some(p=>p.ej);
   $('#recetas').innerHTML=`<div class="row" style="margin-bottom:10px"><button class="btn" id="nuevo">+ Nou plat</button></div>`+
-  (S.platos.length?grups(S.platos).map(G=>(cats().length?`<h2 class="cath">${e(G.c)}<span>${G.it.length}</span></h2>`:'')+G.it.map(p=>`<button class="rec" data-e="${e(p.id)}"><span><h3>${e(p.nombre||'Sense nom')}</h3><small>${e((p.ings||[]).map(i=>i.n).filter(Boolean).join(', ')||'Sense ingredients')}</small></span><span class="ar">›</span></button>`).join('')).join(''):`<div class="empty"><b>Encara no hi ha receptes</b>Prem «Nou plat» i escriu-ne els ingredients.</div>`)+
+  (S.platos.length?grups(S.platos).map(G=>`<section class="grp" data-cat="${e(G.k)}">`+(cats().length?`<h2 class="cath" data-drag="cat">${e(G.c)}<span>${G.it.length}</span></h2>`:'')+`<div data-items>${G.it.map(p=>`<button class="rec" data-e="${e(p.id)}" data-drag="it" data-id="${e(p.id)}"><span><h3>${e(p.nombre||'Sense nom')}</h3><small>${e((p.ings||[]).map(i=>i.n).filter(Boolean).join(', ')||'Sense ingredients')}</small></span><span class="ar">›</span></button>`).join('')}</div></section>`).join('')+`<p class="note">Mantén premuda una recepta per moure-la${cats().length?' o canviar-la de categoria; mantén premut el títol d\'una categoria per pujar-la o baixar-la':''}.</p>`:`<div class="empty"><b>Encara no hi ha receptes</b>Prem «Nou plat» i escriu-ne els ingredients.</div>`)+
   (ej?`<p class="note">Els plats que venen de sèrie són d'exemple: edita'ls o esborra'ls.</p>`:'');
 }
 function ingRow(i,k){return`<div class="ing" data-k="${k}"><input data-f="n" value="${e(i.n)}" placeholder="Ingredient" aria-label="Ingredient" data-ac="i"><input data-f="s" value="${e(i.s)}" placeholder="Supermercat" aria-label="Supermercat" data-ac="s"><button class="x" data-del="${k}" aria-label="Treu l'ingredient">×</button></div>`}
@@ -523,7 +541,8 @@ $('#fpre').addEventListener('submit',ev=>{
 document.addEventListener('submit',ev=>{
   if(ev.target.id!=='fhab')return;ev.preventDefault();acHide();
   const n=$('#hn').value.trim();if(!n)return;let s=$('#hs').value.trim();if(!s){const k=known().get(norm(n));if(k)s=k.s||''}
-  if(!habs().some(d=>norm(d.n)===norm(n)&&norm(d.s)===norm(s)))put('app',{id:'h-'+uid(),n,s,t:Date.now()});
+  const cat=$('#hc').value.trim();
+  if(!habs().some(d=>norm(d.n)===norm(n)&&norm(d.s)===norm(s)))put('app',{id:'h-'+uid(),n,s,...(cat?{cat}:{}),t:Date.now()});
   $('#hn').value='';rHabs();$('#hn').focus();
 });
 const pas=$('#pas');
@@ -536,6 +555,62 @@ pas.addEventListener('click',ev=>{
 });
 pas.addEventListener('change',ev=>{const sel=ev.target.closest('select[data-sn]');if(!sel)return;
   const n=sel.dataset.sn;put('app',{id:'i-'+enc(norm(n)),n,sec:sel.value});render()});
+
+/* ---------- mantén premut i arrossega ---------- */
+let drag=null,press=null,needRender=false,noClick=0;
+const ROOTS=['#platos','#recetas','#habs'];
+function pt(ev){const t=ev.touches?ev.touches[0]||ev.changedTouches[0]:ev;return{x:t.clientX,y:t.clientY}}
+function pressStart(ev){
+  if(ev.button>0)return;
+  const h=ev.target.closest('[data-drag]');if(!h)return;
+  const root=ROOTS.map(s=>$(s)).find(r=>r&&r.contains(h));if(!root)return;
+  if(ev.target.closest('.x'))return;
+  const p=pt(ev);press={h,root,x:p.x,y:p.y,tm:setTimeout(()=>beginDrag(),420)};
+}
+function pressMove(ev){
+  if(drag){if(ev.cancelable)ev.preventDefault();const p=pt(ev);drag.x=p.x;drag.y=p.y;dragMove();return}
+  if(!press)return;const p=pt(ev);if(Math.hypot(p.x-press.x,p.y-press.y)>8){clearTimeout(press.tm);press=null}
+}
+function pressEnd(){if(press){clearTimeout(press.tm);press=null}if(drag)endDrag()}
+function beginDrag(){
+  const{h,root,x,y}=press;press=null;
+  const kind=h.dataset.drag,el=kind==='cat'?h.closest('.grp'):h;if(!el)return;
+  const r=el.getBoundingClientRect(),cl=el.cloneNode(true);
+  cl.classList.add('dclone');cl.style.cssText+=`;width:${r.width}px;height:${Math.min(r.height,kind==='cat'?60:r.height)}px;left:${r.left}px;top:${r.top}px`;
+  document.body.appendChild(cl);el.classList.add('dghost');document.body.classList.add('dragging');
+  drag={kind,el,root,cl,dx:x-r.left,dy:y-r.top,x,y,scroll:0};
+  try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
+  const loop=()=>{if(!drag)return;const sp=drag.y<90?-10:drag.y>innerHeight-120?10:0;if(sp){scrollBy(0,sp);dragMove()}requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+function dragMove(){
+  const d=drag;d.cl.style.left=(d.x-d.dx)+'px';d.cl.style.top=(d.y-d.dy)+'px';
+  const t=document.elementFromPoint(d.x,d.y);if(!t||!d.root.contains(t))return;
+  if(d.kind==='it'){
+    const it=t.closest('[data-drag="it"]');
+    if(it&&it!==d.el&&d.root.contains(it)){const r=it.getBoundingClientRect(),grid=it.parentElement.classList.contains('grid');
+      const before=grid?(d.y<r.top+r.height*.25||(d.y<r.bottom-r.height*.25&&d.x<r.left+r.width/2)):d.y<r.top+r.height/2;
+      if(before){if(it.previousElementSibling!==d.el)it.before(d.el)}else if(it.nextElementSibling!==d.el)it.after(d.el);return}
+    const g=t.closest('.grp');if(g&&!g.contains(d.el)){const box=g.querySelector('[data-items]');if(t.closest('.cath'))box.prepend(d.el);else box.append(d.el)}
+  }else{
+    const g=t.closest('.grp');if(!g||g===d.el)return;const r=g.getBoundingClientRect();
+    if(d.y<r.top+r.height/2){if(g.previousElementSibling!==d.el)g.before(d.el)}else if(g.nextElementSibling!==d.el)g.after(d.el);
+  }
+}
+function endDrag(){
+  const d=drag;drag=null;d.cl.remove();d.el.classList.remove('dghost');document.body.classList.remove('dragging');noClick=Date.now();
+  const habit=d.root.id==='habs',grps=[...d.root.querySelectorAll('.grp')];
+  if(d.kind==='cat'){put('app',{id:habit?'cats-habs':'cats-plats',ordre:grps.map(g=>g.dataset.cat)})}
+  else grps.forEach(g=>{const cat=g.dataset.cat;[...g.querySelectorAll('[data-items] [data-drag="it"]')].forEach((el,i)=>{const id=el.dataset.id;
+    if(habit){const x=appDoc(id);if(x&&cat&&(x.o!==i+1||habCat(x)!==cat||x.cat!==cat))put('app',{...x,cat,o:i+1})}
+    else{const p=S.platos.find(y=>y.id===id);if(p&&(p.o!==i+1||catOf(p)!==cat))put('platos',{...p,cat,o:i+1})}})});
+  needRender=false;render();
+}
+document.addEventListener('touchstart',pressStart,{passive:true});
+document.addEventListener('touchmove',pressMove,{passive:false});
+document.addEventListener('touchend',pressEnd);document.addEventListener('touchcancel',pressEnd);
+document.addEventListener('mousedown',pressStart);document.addEventListener('mousemove',pressMove);document.addEventListener('mouseup',pressEnd);
+document.addEventListener('contextmenu',ev=>{if(ev.target.closest('[data-drag]'))ev.preventDefault()});
+document.addEventListener('click',ev=>{if(Date.now()-noClick<350){ev.stopPropagation();ev.preventDefault()}},true);
 
 /* ---------- colors ---------- */
 const DEF={p:'#1f5b3a',a:'#e2492f'};
@@ -581,7 +656,7 @@ const sug=$('#sug');let acIn=null;
 function acHide(){sug.hidden=true;sug.innerHTML='';acIn=null}
 function acShow(inp){
   const q=norm(inp.value);if(!q)return acHide();
-  const src=inp.dataset.ac==='s'?supers():inp.dataset.ac==='c'?cats():allIngs();
+  const src=inp.dataset.ac==='s'?supers():inp.dataset.ac==='c'?cats():inp.dataset.ac==='hc'?habCats():allIngs();
   const m=[...new Set(src)].filter(x=>norm(x)!==q&&norm(x).includes(q)).sort((a,b)=>(norm(b).startsWith(q)-norm(a).startsWith(q))||a.localeCompare(b,'ca')).slice(0,6);
   if(!m.length)return acHide();
   acIn=inp;sug.innerHTML=m.map(x=>`<button type="button" data-acv="${e(x)}">${e(x)}</button>`).join('');
@@ -625,7 +700,7 @@ async function importa(btn){
   const ok=s=>{if(!s.metadata.fromCache){clearTimeout(timer);if(!readOnly)sync('')}};
   const fail=()=>{clearTimeout(timer);sync('Sense connexió amb el núvol. Els canvis es poden perdre.')};
   let rT=0;
-  const later=()=>{clearTimeout(rT);rT=setTimeout(()=>{cache();const a=document.activeElement;if(a&&a.tagName==='INPUT'&&(editing||a.id==='pf'))return;render()},60)};
+  const later=()=>{clearTimeout(rT);rT=setTimeout(()=>{cache();if(drag){needRender=true;return}const a=document.activeElement;if(a&&a.tagName==='INPUT'&&(editing||a.id==='pf'))return;render()},60)};
   for(const k of['platos','lista','preus','app']){
     const col=COL[k];
     db.collection(col).onSnapshot(s=>{
