@@ -106,7 +106,8 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
 .rec h3{font-size:15px}.rec small{color:var(--mute);font-size:12px;display:block}
 .rec .ar{margin-left:auto;color:var(--mute);font-size:20px}
 .ed label{display:block;font-size:12px;font-weight:700;color:var(--mute);margin:12px 2px 4px}
-.ing{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 40px;gap:6px;margin-bottom:6px}
+.ing{display:grid;grid-template-columns:26px minmax(0,1.3fr) minmax(0,1fr) 40px;gap:6px;margin-bottom:6px;align-items:center}
+.hdl{display:grid;place-items:center;height:40px;font-size:20px;color:var(--mute);cursor:grab;touch-action:none}
 .x{width:40px;height:40px;border-radius:12px;border:1.5px solid var(--line);background:none;font-size:20px;color:var(--mute)}
 .back{background:none;border:0;color:var(--g2);font-weight:700;min-height:40px;padding:0 4px;margin-bottom:4px}
 .edfoot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:18px}
@@ -207,6 +208,22 @@ body.dragging{touch-action:none}
 .grp{display:block}
 .add2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .add2 .btn{grid-column:auto}
+.dico{width:22px;height:22px;fill:none;stroke:var(--g2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dish .dico{margin-bottom:2px}
+.rec .dico{width:26px;height:26px}
+#isel{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
+#isel[hidden]{display:none}
+#iseltt{display:flex;align-items:center;gap:8px}
+.isr{display:flex!important;align-items:center;gap:12px;margin:0!important;padding:8px 2px;border-bottom:1px solid var(--line);font-weight:400!important;font-size:15px!important;cursor:pointer}
+.isr input{position:absolute;opacity:0;width:1px;height:1px}
+.isr .bx{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:grid;place-items:center}
+.isr input:checked+.bx{background:var(--g2);border-color:var(--g2)}
+.isr input:checked+.bx::after{content:"";width:10px;height:6px;border:2.5px solid var(--bg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.isr input:focus-visible+.bx{outline:3px solid var(--m);outline-offset:2px}
+.isr .nm{flex:1;display:flex;align-items:baseline;gap:8px;min-width:0}.isr b{font-weight:500}.isr small{color:var(--mute);font-size:12px}
+.isr em{font-style:normal;font-size:11px;color:var(--mute);white-space:nowrap}
+.isr input:not(:checked)~.nm b{color:var(--mute);text-decoration:line-through}
+#iselok:disabled{opacity:.5}
 #sug{position:absolute;z-index:7;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);overflow:hidden}
 #sug button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);min-height:42px;padding:0 14px;font-size:15px}
 #sug button:first-child{border-top:0}
@@ -246,6 +263,12 @@ body.dragging{touch-action:none}
   <p class="note" id="shl" style="word-break:break-all;user-select:all"></p>
 </div></div>
 
+<div id="isel" hidden><div class="sheet" role="dialog" aria-labelledby="iseltt">
+  <div class="sh"><h2 id="iseltt">Plat</h2><button class="x" id="iselx" aria-label="Tanca">×</button></div>
+  <div class="row" style="justify-content:space-between;margin:6px 0 4px"><span class="note" style="margin:0">Desmarca el que ja tens a casa.</span><span><button class="lnk" id="iselall">Tots</button> <button class="lnk" id="iselnone">Cap</button></span></div>
+  <div id="isellist"></div>
+  <button class="btn" id="iselok" style="width:100%;margin-top:14px">Afegeix</button>
+</div></div>
 <div id="pas" class="ov" hidden><div class="sheet" role="dialog" aria-labelledby="pastt">
   <div class="sh"><h2 id="pastt">Passadissos</h2><button class="x" id="pasx" aria-label="Tanca">×</button></div>
   <p class="note">Posa les seccions en l'ordre que les trobes a la botiga. La llista d'aquest súper seguirà aquest ordre.</p>
@@ -356,13 +379,49 @@ function grupsOrd(list,catFn,key,fallback){
   G.forEach(g=>g.it.sort((a,b)=>ordKey(a)-ordKey(b)));return G;
 }
 const grups=list=>grupsOrd(list,catOf,'cats-plats');
+/* ---------- icona del plat segons els ingredients principals ---------- */
+const ICO={
+ peix:'<path d="M3 12c3-5 9-6 14-2l4-3v10l-4-3c-5 4-11 3-14-2z"/><circle cx="8" cy="11" r=".9" fill="currentColor"/>',
+ pollastre:'<path d="M14 4a6 6 0 016 6c0 3-2 5-5 5l-3 3-1.5-1.5L7 19a2 2 0 11-2-2l2.5-3.5L6 12l3-3a6 6 0 015-5z"/>',
+ carn:'<path d="M5 9c1-4 6-6 10-5s6 5 5 9-6 7-10 6-6-5-5-10z"/><path d="M10 10c1-1 3-1 4 0s1 3 0 4-3 1-4 0-1-3 0-4z"/>',
+ pasta:'<path d="M3 6l8 6-8 6z"/><path d="M21 6l-8 6 8 6z"/><rect x="10.5" y="10" width="3" height="4" rx="1"/><path d="M5 9.5v5M19 9.5v5"/>',
+ arros:'<path d="M3 12h18a9 9 0 01-18 0z"/><path d="M7 9l1-1M11 8l1 1M15 9l1-1M9 6l1 1M13 6l1-1"/>',
+ ou:'<path d="M12 3c4 0 7 6 7 11a7 7 0 01-14 0c0-5 3-11 7-11z"/><circle cx="12" cy="14" r="3"/>',
+ llegums:'<path d="M3 12h18a9 9 0 01-18 0z"/><circle cx="8" cy="9" r="1.6"/><circle cx="12" cy="8" r="1.6"/><circle cx="16" cy="9" r="1.6"/>',
+ verdura:'<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14z"/><path d="M5 19L14 10"/>',
+ sopa:'<path d="M3 11h18a9 9 0 01-18 0z"/><path d="M9 3c-1 1.5 1 2.5 0 4M13 3c-1 1.5 1 2.5 0 4"/>',
+ pizza:'<path d="M12 21L3 6c6-4 12-4 18 0z"/><circle cx="10" cy="9" r="1.2"/><circle cx="14" cy="12" r="1.2"/>',
+ postre:'<path d="M4 20h16v-7H4z"/><path d="M4 13c2-2 4-2 6 0s4 2 6 0 3-2 4 0"/><path d="M12 9V5"/>',
+ plat:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>'};
+const IKW=[
+ ['pizza',['pizza']],['sopa',['sopa','brou','caldo','crema de','escudella','gaspatxo','gazpacho']],
+ ['postre',['pastis','tarta','flam','flan','coca de','crema catalana','gelat','postre','galetes','brownie','iogurt']],
+ ['peix',['salmo','lluc','merluza','tonyina','atun','bacalla','bacalao','peix','pescado','gamba','calamar','sepia','musclo','mejillon','sardin','orada','dorada','llobarro','lubina','rap','marisc','sushi']],
+ ['pollastre',['pollastre','pollo','gall dindi','pavo','ales de']],
+ ['carn',['vedella','ternera','porc','cerdo','carn','carne','xai','cordero','hamburgues','botifarr','llom','lomo','conill','conejo','mandonguill','albondig','filet','bistec','costell']],
+ ['pasta',['pasta','espaguet','macarron','fideu','tallarin','lasany','lasana','ravioli','canelo','tortellini','gnocchi','nyoqui']],
+ ['arros','arros arroz paella risotto'.split(' ')],
+ ['llegums',['llenti','lenteja','cigro','garbanzo','mongeta seca','alubia','fabes','humus','hummus']],
+ ['ou',['truita','tortilla','ous ','ou ','huevo','omelette']],
+ ['verdura',['amanida','ensalada','verdur','enciam','lechuga','espinac','bledes','carbasso','alberginia','escalivada','bolets','cuscus']]];
+function iconOf(p){
+  const has=(t,ws)=>ws.some(w=>t.includes(' '+w));
+  const nm=' '+deacc(p.nombre||'')+' ';
+  for(const[k,ws]of IKW)if(has(nm,ws))return k;
+  const ing=' '+(p.ings||[]).map(i=>deacc(i.n)).join(' ')+' ';
+  for(const[k,ws]of IKW)if(!['pizza','sopa','postre','ou'].includes(k)&&has(ing,ws))return k;
+  if(has(ing,['ous ','ou ','huevo']))return 'ou';
+  return 'plat';
+}
+const ico=p=>`<svg class="dico" viewBox="0 0 24 24" aria-hidden="true">${ICO[iconOf(p)]}</svg>`;
+
 let fcat=(()=>{try{return localStorage.getItem('filtre-cat')||''}catch(_){return''}})();
 function rPlatos(){
   const sel=selected();
   if(!S.platos.length){$('#platos').innerHTML=`<div class="empty"><b>Encara no tens plats</b>Crea'ls a la pestanya Receptes.<br><br><button class="btn" data-go="recetas">Crea el meu primer plat</button>${S.lista.length?'':'<br><br><button class="btn ghost" id="imp">Carrega les dades de la versió de Claude</button>'}</div>`;return}
   const cs=cats(),hasSense=S.platos.some(p=>!catOf(p));
   if(fcat&&!cs.some(c=>norm(c)===fcat)&&!(fcat==='-'&&hasSense))fcat='';
-  const card=p=>{const on=sel.has(p.id);return`<button class="dish${on?' sel':''}" data-p="${e(p.id)}" data-drag="it" data-id="${e(p.id)}" aria-pressed="${on}"><h3>${e(p.nombre||'Sense nom')}</h3><small>${pl((p.ings||[]).length,'ingredient','ingredients')}</small><span class="st">${on?'A la llista · toca per treure':'Afegeix a la llista'}</span></button>`};
+  const card=p=>{const on=sel.has(p.id);return`<button class="dish${on?' sel':''}" data-p="${e(p.id)}" data-drag="it" data-id="${e(p.id)}" aria-pressed="${on}">${ico(p)}<h3>${e(p.nombre||'Sense nom')}</h3><small>${pl((p.ings||[]).length,'ingredient','ingredients')}</small><span class="st">${on?'A la llista · toca per canviar':'Toca per triar ingredients'}</span></button>`};
   let h='';
   if(cs.length){
     const opts=[['','Tots'],...grups(S.platos).map(g=>g.k).filter(Boolean).map(c=>[norm(c),c]),...(hasSense?[['-',SENSE]]:[])];
@@ -437,10 +496,10 @@ function rRecetas(){
   if(editing){const p=S.platos.find(x=>x.id===editing);if(p)return rEditor(p);editing=null}
   const ej=S.platos.some(p=>p.ej);
   $('#recetas').innerHTML=`<div class="row" style="margin-bottom:10px"><button class="btn" id="nuevo">+ Nou plat</button></div>`+
-  (S.platos.length?grups(S.platos).map(G=>`<section class="grp" data-cat="${e(G.k)}">`+(cats().length?`<h2 class="cath" data-drag="cat">${e(G.c)}<span>${G.it.length}</span></h2>`:'')+`<div data-items>${G.it.map(p=>`<button class="rec" data-e="${e(p.id)}" data-drag="it" data-id="${e(p.id)}"><span><h3>${e(p.nombre||'Sense nom')}</h3><small>${e((p.ings||[]).map(i=>i.n).filter(Boolean).join(', ')||'Sense ingredients')}</small></span><span class="ar">›</span></button>`).join('')}</div></section>`).join('')+`<p class="note">Mantén premuda una recepta per moure-la${cats().length?' o canviar-la de categoria; mantén premut el títol d\'una categoria per pujar-la o baixar-la':''}.</p>`:`<div class="empty"><b>Encara no hi ha receptes</b>Prem «Nou plat» i escriu-ne els ingredients.</div>`)+
+  (S.platos.length?grups(S.platos).map(G=>`<section class="grp" data-cat="${e(G.k)}">`+(cats().length?`<h2 class="cath" data-drag="cat">${e(G.c)}<span>${G.it.length}</span></h2>`:'')+`<div data-items>${G.it.map(p=>`<button class="rec" data-e="${e(p.id)}" data-drag="it" data-id="${e(p.id)}">${ico(p)}<span><h3>${e(p.nombre||'Sense nom')}</h3><small>${e((p.ings||[]).map(i=>i.n).filter(Boolean).join(', ')||'Sense ingredients')}</small></span><span class="ar">›</span></button>`).join('')}</div></section>`).join('')+`<p class="note">Mantén premuda una recepta per moure-la${cats().length?' o canviar-la de categoria; mantén premut el títol d\'una categoria per pujar-la o baixar-la':''}.</p>`:`<div class="empty"><b>Encara no hi ha receptes</b>Prem «Nou plat» i escriu-ne els ingredients.</div>`)+
   (ej?`<p class="note">Els plats que venen de sèrie són d'exemple: edita'ls o esborra'ls.</p>`:'');
 }
-function ingRow(i,k){return`<div class="ing" data-k="${k}"><input data-f="n" value="${e(i.n)}" placeholder="Ingredient" aria-label="Ingredient" data-ac="i"><input data-f="s" value="${e(i.s)}" placeholder="Supermercat" aria-label="Supermercat" data-ac="s"><button class="x" data-del="${k}" aria-label="Treu l'ingredient">×</button></div>`}
+function ingRow(i,k){return`<div class="ing" data-k="${k}"><span class="hdl" data-drag="ing" aria-label="Arrossega per ordenar" role="img">≡</span><input data-f="n" value="${e(i.n)}" placeholder="Ingredient" aria-label="Ingredient" data-ac="i"><input data-f="s" value="${e(i.s)}" placeholder="Supermercat" aria-label="Supermercat" data-ac="s"><button class="x" data-del="${k}" aria-label="Treu l'ingredient">×</button></div>`}
 function rEditor(p){
   $('#recetas').innerHTML=`<div class="ed"><button class="back" id="volver">‹ Totes les receptes</button>
   <label for="enom">Nom del plat</label><input id="enom" value="${e(p.nombre)}" placeholder="Ex.: Llenties estofades">
@@ -473,7 +532,7 @@ function rPreus(){
 
 /* ---------- esdeveniments ---------- */
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('button');if(!t||t.closest('#opts')||t.closest('#sug')||t.closest('#pas')||t.id==='optb')return;
+  const t=ev.target.closest('button');if(!t||t.closest('#opts')||t.closest('#sug')||t.closest('#pas')||t.closest('#isel')||t.id==='optb')return;
   if(t.dataset.v){view=t.dataset.v;editing=null;render();scrollTo(0,0);return}
   if(t.dataset.go){view=t.dataset.go;render();if(view==='recetas')$('#nuevo').click();return}
   if(t.dataset.fc!=null){fcat=t.dataset.fc;try{localStorage.setItem('filtre-cat',fcat)}catch(_){}rPlatos();return}
@@ -484,9 +543,7 @@ document.addEventListener('click',ev=>{
     if(x){if(x.m&&!(x.p||[]).length){snap('Tret de la llista: '+d.n);del('lista',x.id);render()}else toast('Ja és a la llista per a un plat: '+d.n);return}
     snap('Afegit a la llista: '+d.n);put('lista',{id:uid(),n:d.n,s:d.s||'',p:[],m:true,t:Date.now()});render();return}
   if(t.dataset.pas!=null){pasKey=t.dataset.pas;rPas();$('#pas').hidden=false;$('#pasx').focus();return}
-  if(t.dataset.p){const p=S.platos.find(x=>x.id===t.dataset.p);if(!p)return;
-    if(selected().has(p.id)){snap(`Tret: ${p.nombre}`);quitarPlato(p.id)}else{snap(`${p.nombre}: ingredients afegits`);addPlato(p)}
-    render();return}
+  if(t.dataset.p){const p=S.platos.find(x=>x.id===t.dataset.p);if(!p)return;openSel(p);return}
   if(t.dataset.i){const id=t.dataset.i,i=S.lista.find(x=>x.id===id);if(!i||t.classList.contains('bye'))return;
     t.classList.add('bye');snap(`Comprat: ${i.n}`);
     setTimeout(()=>{del('lista',id);render()},280);return}
@@ -556,6 +613,43 @@ pas.addEventListener('click',ev=>{
 pas.addEventListener('change',ev=>{const sel=ev.target.closest('select[data-sn]');if(!sel)return;
   const n=sel.dataset.sn;put('app',{id:'i-'+enc(norm(n)),n,sec:sel.value});render()});
 
+/* ---------- triar ingredients en tocar un plat ---------- */
+let isel=null;
+const sameIt=(x,i)=>norm(x.n)===norm(i.n)&&norm(x.s)===norm(i.s);
+function openSel(p){
+  const ings=(p.ings||[]).filter(i=>norm(i.n));
+  if(!ings.length){toast('Aquest plat encara no té ingredients');return}
+  const was=selected().has(p.id);
+  isel={pid:p.id,was,ings,ck:ings.map(i=>was?S.lista.some(x=>sameIt(x,i)&&(x.p||[]).includes(p.id)):true)};
+  rSel();$('#isel').hidden=false;
+}
+function rSel(){
+  const p=S.platos.find(x=>x.id===isel.pid);if(!p){$('#isel').hidden=true;return}
+  $('#iseltt').innerHTML=ico(p)+`<span>${e(p.nombre||'Sense nom')}</span>`;
+  $('#isellist').innerHTML=isel.ings.map((i,k)=>{const other=S.lista.find(x=>sameIt(x,i)&&!(x.p||[]).includes(p.id));
+    return`<label class="isr"><input type="checkbox" data-ck="${k}"${isel.ck[k]?' checked':''}><span class="bx"></span><span class="nm"><b>${e(i.n)}</b>${i.s?`<small>${e(i.s)}</small>`:''}</span>${other?'<em>ja és a la llista</em>':''}</label>`}).join('');
+  const n=isel.ck.filter(Boolean).length;
+  $('#iselok').textContent=isel.was?(n?`Desa (${n})`:'Treu el plat de la llista'):(n?`Afegeix ${n} a la llista`:'Tria algun ingredient');
+  $('#iselok').disabled=!isel.was&&!n;
+}
+function applySel(){
+  const p=S.platos.find(x=>x.id===isel.pid);if(!p)return;
+  snap(isel.was?`${p.nombre}: llista actualitzada`:`${p.nombre}: ${pl(isel.ck.filter(Boolean).length,'ingredient afegit','ingredients afegits')}`);
+  let t=Date.now();
+  isel.ings.forEach((i,k)=>{const ex=S.lista.find(x=>sameIt(x,i));
+    if(isel.ck[k]){if(ex){if(!(ex.p||[]).includes(p.id))put('lista',{...ex,p:[...(ex.p||[]),p.id]})}else put('lista',{id:uid(),n:i.n.trim(),s:(i.s||'').trim(),p:[p.id],t:t++})}
+    else if(ex&&(ex.p||[]).includes(p.id)){const np=ex.p.filter(q=>q!==p.id);if(np.length||ex.m)put('lista',{...ex,p:np});else del('lista',ex.id)}});
+  $('#isel').hidden=true;isel=null;render();
+}
+const iselEl=$('#isel');
+iselEl.addEventListener('click',ev=>{
+  if(ev.target===iselEl||ev.target.closest('#iselx')){iselEl.hidden=true;isel=null;return}
+  if(ev.target.closest('#iselall')){isel.ck=isel.ck.map(()=>true);rSel();return}
+  if(ev.target.closest('#iselnone')){isel.ck=isel.ck.map(()=>false);rSel();return}
+  if(ev.target.closest('#iselok')){applySel();return}
+});
+iselEl.addEventListener('change',ev=>{const c=ev.target.closest('[data-ck]');if(!c)return;isel.ck[+c.dataset.ck]=c.checked;rSel()});
+
 /* ---------- mantén premut i arrossega ---------- */
 let drag=null,press=null,needRender=false,noClick=0;
 const ROOTS=['#platos','#recetas','#habs'];
@@ -563,6 +657,7 @@ function pt(ev){const t=ev.touches?ev.touches[0]||ev.changedTouches[0]:ev;return
 function pressStart(ev){
   if(ev.button>0)return;
   const h=ev.target.closest('[data-drag]');if(!h)return;
+  if(h.dataset.drag==='ing'){const p=pt(ev);press={h,root:$('#ings'),x:p.x,y:p.y};if(ev.cancelable&&!ev.touches)ev.preventDefault();beginDrag();return}
   const root=ROOTS.map(s=>$(s)).find(r=>r&&r.contains(h));if(!root)return;
   if(ev.target.closest('.x'))return;
   const p=pt(ev);press={h,root,x:p.x,y:p.y,tm:setTimeout(()=>beginDrag(),420)};
@@ -574,12 +669,12 @@ function pressMove(ev){
 function pressEnd(){if(press){clearTimeout(press.tm);press=null}if(drag)endDrag()}
 function beginDrag(){
   const{h,root,x,y}=press;press=null;
-  const kind=h.dataset.drag,el=kind==='cat'?h.closest('.grp'):h;if(!el)return;
+  const kind=h.dataset.drag,el=kind==='cat'?h.closest('.grp'):kind==='ing'?h.closest('.ing'):h;if(!el)return;
   const r=el.getBoundingClientRect(),cl=el.cloneNode(true);
   cl.classList.add('dclone');cl.style.cssText+=`;width:${r.width}px;height:${Math.min(r.height,kind==='cat'?60:r.height)}px;left:${r.left}px;top:${r.top}px`;
   document.body.appendChild(cl);el.classList.add('dghost');document.body.classList.add('dragging');
   drag={kind,el,root,cl,dx:x-r.left,dy:y-r.top,x,y,scroll:0};
-  try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
+  if(kind!=='ing')try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
   const loop=()=>{if(!drag)return;const sp=drag.y<90?-10:drag.y>innerHeight-120?10:0;if(sp){scrollBy(0,sp);dragMove()}requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
 function dragMove(){
@@ -591,6 +686,9 @@ function dragMove(){
       const before=grid?(d.y<r.top+r.height*.25||(d.y<r.bottom-r.height*.25&&d.x<r.left+r.width/2)):d.y<r.top+r.height/2;
       if(before){if(it.previousElementSibling!==d.el)it.before(d.el)}else if(it.nextElementSibling!==d.el)it.after(d.el);return}
     const g=t.closest('.grp');if(g&&!g.contains(d.el)){const box=g.querySelector('[data-items]');if(t.closest('.cath'))box.prepend(d.el);else box.append(d.el)}
+  }else if(d.kind==='ing'){
+    const r0=t.closest('.ing');if(!r0||r0===d.el)return;const r=r0.getBoundingClientRect();
+    if(d.y<r.top+r.height/2){if(r0.previousElementSibling!==d.el)r0.before(d.el)}else if(r0.nextElementSibling!==d.el)r0.after(d.el);
   }else{
     const g=t.closest('.grp');if(!g||g===d.el)return;const r=g.getBoundingClientRect();
     if(d.y<r.top+r.height/2){if(g.previousElementSibling!==d.el)g.before(d.el)}else if(g.nextElementSibling!==d.el)g.after(d.el);
@@ -598,6 +696,9 @@ function dragMove(){
 }
 function endDrag(){
   const d=drag;drag=null;d.cl.remove();d.el.classList.remove('dghost');document.body.classList.remove('dragging');noClick=Date.now();
+  if(d.kind==='ing'){const p=editing&&S.platos.find(x=>x.id===editing);if(!p)return;
+    const old=p.ings,ord=[...d.root.querySelectorAll('.ing')].map(r=>+r.dataset.k);p.ings=ord.map(k=>old[k]).filter(Boolean);
+    $('#ings').innerHTML=p.ings.map(ingRow).join('');put('platos',p);return}
   const habit=d.root.id==='habs',grps=[...d.root.querySelectorAll('.grp')];
   if(d.kind==='cat'){put('app',{id:habit?'cats-habs':'cats-plats',ordre:grps.map(g=>g.dataset.cat)})}
   else grps.forEach(g=>{const cat=g.dataset.cat;[...g.querySelectorAll('[data-items] [data-drag="it"]')].forEach((el,i)=>{const id=el.dataset.id;
@@ -672,7 +773,7 @@ sug.addEventListener('click',ev=>{
 });
 document.addEventListener('input',ev=>{if(ev.target.dataset&&ev.target.dataset.ac)acShow(ev.target)});
 document.addEventListener('focusout',ev=>{if(ev.target===acIn)acHide()});
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){acHide();if(!opts.hidden)closeOpts();if(!pas.hidden)pas.hidden=true}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){acHide();if(!opts.hidden)closeOpts();if(!pas.hidden)pas.hidden=true;if(!iselEl.hidden){iselEl.hidden=true;isel=null}}});
 addEventListener('scroll',()=>{if(acIn&&document.activeElement!==acIn)acHide()},{passive:true});
 addEventListener('resize',()=>{if(acIn)acShow(acIn)});
 
