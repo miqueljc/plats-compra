@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#d0631d">
+<meta name="theme-color" content="#1f5b3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Compra">
@@ -34,7 +34,7 @@ input:focus{border-color:var(--g2);outline:none}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script>try{const t=JSON.parse(localStorage.getItem('tema-propi')||'null'),r=document.documentElement.style,ok=c=>/^#[0-9a-f]{6}$/i.test(c||'');if(t){if(ok(t.p))r.setProperty('--g',t.p);if(ok(t.a))r.setProperty('--t',t.a)}}catch(_){}</script>
+<script>try{const t=JSON.parse(localStorage.getItem('tema-propi')||'null'),r=document.documentElement.style,ok=c=>/^#[0-9a-f]{6}$/i.test(c||'');if(t){if(ok(t.p)){r.setProperty('--g',t.p);document.querySelector('meta[name=theme-color]').setAttribute('content',t.p)}if(ok(t.a))r.setProperty('--t',t.a)}}catch(_){}</script>
 </head>
 <body>
 
@@ -405,6 +405,7 @@ const mix=(c,d,t)=>'#'+rgb(c).map((v,i)=>Math.round(v+(rgb(d)[i]-v)*t).toString(
 const cur=k=>{const v=(S.tema||{})[k];return okc(v)?v.toLowerCase():DEF[k]};
 function applyTema(){
   const R=document.documentElement.style,p=cur('p'),a=cur('a');
+  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.setAttribute('content',p);
   R.setProperty('--g',p);R.setProperty('--gi',lum(p)>.42?'#14201a':'#ffffff');
   const l=lum(p)>.3?mix(p,'#000000',.45):p,d=lum(p)<.3?mix(p,'#ffffff',.55):p;
   R.setProperty('--g2',`light-dark(${l},${d})`);
