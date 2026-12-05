@@ -116,6 +116,13 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
 <style>
 .padd{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 84px auto;gap:6px;margin-bottom:8px}
 @media(max-width:480px){.padd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.padd .btn{grid-column:auto}}
+.fchips{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 6px;padding:0 16px 6px;scrollbar-width:none}
+.fchips::-webkit-scrollbar{display:none}
+.fchips button{flex:none;border:1.5px solid var(--line);background:none;border-radius:999px;min-height:34px;padding:0 13px;font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}
+.fchips button.on{background:var(--g);border-color:var(--g);color:var(--gi)}
+.cath{font-size:15px;display:flex;align-items:baseline;gap:8px;margin:14px 2px 8px}
+.cath:first-child,.fchips+.cath{margin-top:6px}
+.cath span{font:500 12px "DM Sans",sans-serif;color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
 .chips button{border:1.5px dashed var(--line);background:none;border-radius:999px;min-height:32px;padding:0 11px;font-size:13px;color:var(--mute)}
 .pc{background:var(--card);border-radius:14px;margin-bottom:8px;overflow:hidden}
@@ -284,10 +291,29 @@ function render(){
   const n=S.lista.length;$('#badge').hidden=!n;$('#badge').textContent=n;
   ({platos:rPlatos,lista:rLista,recetas:rRecetas,preus:rPreus})[view]();
 }
+const SENSE='Sense categoria';
+const catOf=p=>String(p.cat||'').trim();
+const cats=()=>{const m=new Map();S.platos.forEach(p=>{const c=catOf(p);if(c&&!m.has(norm(c)))m.set(norm(c),c)});return[...m.values()].sort((a,b)=>a.localeCompare(b,'ca'))};
+function grups(list){
+  const m=new Map();list.forEach(p=>{const k=norm(catOf(p));if(!m.has(k))m.set(k,{c:catOf(p)||SENSE,it:[]});m.get(k).it.push(p)});
+  return[...m.entries()].sort((a,b)=>(a[0]?0:1)-(b[0]?0:1)||a[1].c.localeCompare(b[1].c,'ca')).map(x=>x[1]);
+}
+let fcat=(()=>{try{return localStorage.getItem('filtre-cat')||''}catch(_){return''}})();
 function rPlatos(){
   const sel=selected();
-  $('#platos').innerHTML=S.platos.length?`<div class="grid">${S.platos.map(p=>{const on=sel.has(p.id);return`<button class="dish${on?' sel':''}" data-p="${e(p.id)}" aria-pressed="${on}"><h3>${e(p.nombre||'Sense nom')}</h3><small>${pl((p.ings||[]).length,'ingredient','ingredients')}</small><span class="st">${on?'A la llista · toca per treure':'Afegeix a la llista'}</span></button>`}).join('')}</div>${sel.size?`<p class="note">${pl(sel.size,'plat','plats')} a la llista.</p>`:''}`
-  :`<div class="empty"><b>Encara no tens plats</b>Crea'ls a la pestanya Receptes.<br><br><button class="btn" data-go="recetas">Crea el meu primer plat</button>${S.lista.length?'':'<br><br><button class="btn ghost" id="imp">Carrega les dades de la versió de Claude</button>'}</div>`;
+  if(!S.platos.length){$('#platos').innerHTML=`<div class="empty"><b>Encara no tens plats</b>Crea'ls a la pestanya Receptes.<br><br><button class="btn" data-go="recetas">Crea el meu primer plat</button>${S.lista.length?'':'<br><br><button class="btn ghost" id="imp">Carrega les dades de la versió de Claude</button>'}</div>`;return}
+  const cs=cats(),hasSense=S.platos.some(p=>!catOf(p));
+  if(fcat&&!cs.some(c=>norm(c)===fcat)&&!(fcat==='-'&&hasSense))fcat='';
+  const card=p=>{const on=sel.has(p.id);return`<button class="dish${on?' sel':''}" data-p="${e(p.id)}" aria-pressed="${on}"><h3>${e(p.nombre||'Sense nom')}</h3><small>${pl((p.ings||[]).length,'ingredient','ingredients')}</small><span class="st">${on?'A la llista · toca per treure':'Afegeix a la llista'}</span></button>`};
+  let h='';
+  if(cs.length){
+    const opts=[['','Tots'],...cs.map(c=>[norm(c),c]),...(hasSense?[['-',SENSE]]:[])];
+    h+=`<div class="fchips" role="group" aria-label="Filtra per categoria">${opts.map(([k,l])=>`<button data-fc="${e(k)}" aria-pressed="${fcat===k}" class="${fcat===k?'on':''}">${e(l)}</button>`).join('')}</div>`;
+    const list=S.platos.filter(p=>!fcat||(fcat==='-'?!catOf(p):norm(catOf(p))===fcat));
+    h+=grups(list).map(G=>`<h2 class="cath">${e(G.c)}<span>${G.it.length}</span></h2><div class="grid">${G.it.map(card).join('')}</div>`).join('');
+  }else h+=`<div class="grid">${S.platos.map(card).join('')}</div><p class="note">Pots agrupar els plats posant-los una categoria a Receptes.</p>`;
+  if(sel.size)h+=`<p class="note">${pl(sel.size,'plat','plats')} a la llista.</p>`;
+  $('#platos').innerHTML=h;
 }
 function rLista(){
   const g=new Map();S.lista.forEach(i=>{const k=norm(i.s);if(!g.has(k))g.set(k,{s:i.s||'Sense supermercat',it:[]});g.get(k).it.push(i)});
@@ -304,13 +330,14 @@ function rRecetas(){
   if(editing){const p=S.platos.find(x=>x.id===editing);if(p)return rEditor(p);editing=null}
   const ej=S.platos.some(p=>p.ej);
   $('#recetas').innerHTML=`<div class="row" style="margin-bottom:10px"><button class="btn" id="nuevo">+ Nou plat</button></div>`+
-  (S.platos.length?S.platos.map(p=>`<button class="rec" data-e="${e(p.id)}"><span><h3>${e(p.nombre||'Sense nom')}</h3><small>${e((p.ings||[]).map(i=>i.n).filter(Boolean).join(', ')||'Sense ingredients')}</small></span><span class="ar">›</span></button>`).join(''):`<div class="empty"><b>Encara no hi ha receptes</b>Prem «Nou plat» i escriu-ne els ingredients.</div>`)+
+  (S.platos.length?grups(S.platos).map(G=>(cats().length?`<h2 class="cath">${e(G.c)}<span>${G.it.length}</span></h2>`:'')+G.it.map(p=>`<button class="rec" data-e="${e(p.id)}"><span><h3>${e(p.nombre||'Sense nom')}</h3><small>${e((p.ings||[]).map(i=>i.n).filter(Boolean).join(', ')||'Sense ingredients')}</small></span><span class="ar">›</span></button>`).join('')).join(''):`<div class="empty"><b>Encara no hi ha receptes</b>Prem «Nou plat» i escriu-ne els ingredients.</div>`)+
   (ej?`<p class="note">Els plats que venen de sèrie són d'exemple: edita'ls o esborra'ls.</p>`:'');
 }
 function ingRow(i,k){return`<div class="ing" data-k="${k}"><input data-f="n" value="${e(i.n)}" placeholder="Ingredient" aria-label="Ingredient" data-ac="i"><input data-f="s" value="${e(i.s)}" placeholder="Supermercat" aria-label="Supermercat" data-ac="s"><button class="x" data-del="${k}" aria-label="Treu l'ingredient">×</button></div>`}
 function rEditor(p){
   $('#recetas').innerHTML=`<div class="ed"><button class="back" id="volver">‹ Totes les receptes</button>
   <label for="enom">Nom del plat</label><input id="enom" value="${e(p.nombre)}" placeholder="Ex.: Llenties estofades">
+  <label for="ecat">Categoria</label><input id="ecat" value="${e(p.cat||'')}" placeholder="Ex.: Primers, Sopars, Postres" data-ac="c">
   <label>Ingredients i supermercat</label><div id="ings">${(p.ings||[]).map(ingRow).join('')}</div>
   <button class="btn ghost" id="mas">+ Afegeix ingredient</button>
   <div class="edfoot"><button class="btn" id="listo">Fet</button><button class="btn ghost" id="borrar">Esborra el plat</button></div></div>`;
@@ -342,6 +369,7 @@ document.addEventListener('click',ev=>{
   const t=ev.target.closest('button');if(!t||t.closest('#opts')||t.closest('#sug')||t.id==='optb')return;
   if(t.dataset.v){view=t.dataset.v;editing=null;render();scrollTo(0,0);return}
   if(t.dataset.go){view=t.dataset.go;render();if(view==='recetas')$('#nuevo').click();return}
+  if(t.dataset.fc!=null){fcat=t.dataset.fc;try{localStorage.setItem('filtre-cat',fcat)}catch(_){}rPlatos();return}
   if(t.dataset.p){const p=S.platos.find(x=>x.id===t.dataset.p);if(!p)return;
     if(selected().has(p.id)){snap(`Tret: ${p.nombre}`);quitarPlato(p.id)}else{snap(`${p.nombre}: ingredients afegits`);addPlato(p)}
     render();return}
@@ -360,7 +388,7 @@ document.addEventListener('click',ev=>{
   if(t.id==='nuevo'){const p={id:uid(),nombre:'',ings:[{n:'',s:''}],t:Date.now()};S.platos.push(p);editing=p.id;render();$('#enom').focus();return}
   if(t.dataset.e){editing=t.dataset.e;render();scrollTo(0,0);return}
   const p=editing&&S.platos.find(x=>x.id===editing);if(!p)return;
-  if(t.id==='volver'||t.id==='listo'){p.ings=(p.ings||[]).filter(i=>norm(i.n));
+  if(t.id==='volver'||t.id==='listo'){p.ings=(p.ings||[]).filter(i=>norm(i.n));if(p.cat!=null)p.cat=String(p.cat).trim();
     if(!norm(p.nombre)&&!p.ings.length)del('platos',p.id);else put('platos',p);
     editing=null;render();scrollTo(0,0);return}
   if(t.id==='mas'){p.ings.push({n:'',s:''});$('#ings').insertAdjacentHTML('beforeend',ingRow(p.ings.at(-1),p.ings.length-1));$('#ings .ing:last-child input').focus();return}
@@ -372,6 +400,7 @@ document.addEventListener('input',ev=>{
   if(t.id==='pf'){pfilter=t.value;const pos=t.selectionStart;rPreus();const f=$('#pf');if(f){f.focus();f.setSelectionRange(pos,pos)}return}
   const p=editing&&S.platos.find(x=>x.id===editing);if(!p)return;
   if(t.id==='enom'){p.nombre=t.value;delete p.ej;put('platos',p);return}
+  if(t.id==='ecat'){p.cat=t.value;delete p.ej;put('platos',p);return}
   const r=t.closest('.ing');if(!r)return;const i=p.ings[+r.dataset.k];if(!i)return;
   i[t.dataset.f]=t.value;delete p.ej;
   if(t.dataset.f==='n'){const k=known().get(norm(t.value));const sIn=r.querySelector('[data-f=s]');if(k&&k!==i&&k.s&&!sIn.value){sIn.value=k.s;i.s=k.s}}
@@ -439,7 +468,7 @@ const sug=$('#sug');let acIn=null;
 function acHide(){sug.hidden=true;sug.innerHTML='';acIn=null}
 function acShow(inp){
   const q=norm(inp.value);if(!q)return acHide();
-  const src=inp.dataset.ac==='s'?supers():allIngs();
+  const src=inp.dataset.ac==='s'?supers():inp.dataset.ac==='c'?cats():allIngs();
   const m=[...new Set(src)].filter(x=>norm(x)!==q&&norm(x).includes(q)).sort((a,b)=>(norm(b).startsWith(q)-norm(a).startsWith(q))||a.localeCompare(b,'ca')).slice(0,6);
   if(!m.length)return acHide();
   acIn=inp;sug.innerHTML=m.map(x=>`<button type="button" data-acv="${e(x)}">${e(x)}</button>`).join('');
