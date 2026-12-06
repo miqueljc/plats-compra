@@ -393,24 +393,49 @@ const ICO={
  sopa:'<path d="M3 12.5h18a9 8 0 01-18 0z"/><path d="M8.5 3.5c-1 1.3 1 2.3 0 3.8M12 3c-1 1.3 1 2.3 0 3.8"/><path d="M15 12.5l5.5-6.5"/><path d="M20.5 6c.9-1 2-.5 1.4.6"/>',
  pizza:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6.8"/><path d="M12 5.2v13.6M5.2 12h13.6"/><circle cx="9" cy="9" r=".9" fill="currentColor"/><circle cx="15" cy="9.5" r=".9" fill="currentColor"/><circle cx="14.5" cy="15" r=".9" fill="currentColor"/><circle cx="8.8" cy="14.6" r=".9" fill="currentColor"/>',
  postre:PL+'<path d="M5.5 17.5v-5h13v5"/><path d="M5.5 12.5c1.1 1.3 2.1 1.3 3.2 0s2.1-1.3 3.3 0 2.1 1.3 3.2 0 2.2-1.3 3.3 0"/><path d="M12 12.5V9"/><path d="M12 5.4c.9.9.9 1.9 0 2.5-.9-.6-.9-1.6 0-2.5z"/>',
+ taco:'<path d="M2.5 19.5a9.5 9.5 0 0119 0z"/><path d="M3.8 15c.9-2.5 2.5-1.3 3.3-3.4s2.7-1.7 4.9-2.3 3.5.8 4.9 2.3 2.4.9 3.3 3.4"/><path d="M8.5 16.5h.01M12 15h.01M15.5 16.5h.01"/>',
+ sushi:'<path d="M3 10.5v5a5 2.5 0 0010 0v-5"/><ellipse cx="8" cy="10.5" rx="5" ry="2.5"/><ellipse cx="8" cy="10.5" rx="2.4" ry="1.1"/><path d="M14 20L22 8.5M16.5 21L23 11.5"/>',
+ hamburguesa:'<path d="M4 11.5a8 6 0 0116 0z"/><path d="M3.5 14c1.4.9 2.6-.9 4.1 0s2.6.9 4.1 0 2.6-.9 4.1 0 2.6.9 4.2 0"/><path d="M4 16.5h16"/><path d="M4.5 18.5h15a1.5 1.5 0 01-1.5 1.5H6a1.5 1.5 0 01-1.5-1.5z"/><path d="M9 8.5h.01M12 7.5h.01M15 8.5h.01"/>',
+ entrepa:'<path d="M3 12.5c0-2 2.5-3.5 9-3.5s9 1.5 9 3.5"/><path d="M2.5 14c1.5.9 3-.9 4.6 0s3 .9 4.6 0 3-.9 4.6 0 3 .9 4.7 0"/><path d="M3 16c0 1.5 2.5 2.8 9 2.8s9-1.3 9-2.8"/><path d="M8 9.8l1 1.4M12 9.4l1 1.4M16 9.8l1 1.4"/>',
+ iogurt:'<path d="M5 7h14"/><path d="M6 7l1.4 13.5h9.2L18 7"/><path d="M6.6 12h10.8"/><path d="M6.5 7l11-3.5 1.5 3.5"/>',
+ gelat:'<path d="M7 11l5 11 5-11"/><path d="M6.5 11a5.5 5.5 0 0111 0z"/><path d="M8.5 14l5 4M15.5 14l-5 4"/><path d="M12 5.5V3"/>',
+ aigua:'<path d="M10 2.5h4"/><path d="M10 2.5v2.4L8.5 7v13a1.5 1.5 0 001.5 1.5h4a1.5 1.5 0 001.5-1.5V7L14 4.9V2.5"/><path d="M8.5 11h7M8.5 16h7"/>',
+ cervesa:'<path d="M5 8.5h10V19a2 2 0 01-2 2H7a2 2 0 01-2-2z"/><path d="M15 10.5h2.5a2 2 0 012 2v3a2 2 0 01-2 2H15"/><path d="M5 8.5C3.6 6.2 6 4.2 8 5.2c1-2 4-2 5 0 2-1 3.6 1.2 2 3.3"/><path d="M8.3 12v6M11.7 12v6"/>',
+ cafe:'<path d="M4 9.5h12V13a6 6 0 01-12 0z"/><path d="M16 10.5h1.5a2.5 2.5 0 010 5h-2"/><path d="M2.5 20.5h16"/><path d="M8 3c-.8 1 .8 2 0 3.5M12 3c-.8 1 .8 2 0 3.5"/>',
+ llet:'<path d="M7 8.5l2-4h6l2 4V21H7z"/><path d="M9 4.5V2.5h6v2M7 8.5h10"/><path d="M12 12c-1.6 2.1-1.6 3.8 0 3.8s1.6-1.7 0-3.8z"/>',
+ fruita:'<path d="M12 7.5c-3-2-8-1-8 5 0 5.5 3.8 9 6 9 .9 0 1.4-.5 2-.5s1.1.5 2 .5c2.2 0 6-3.5 6-9 0-6-5-7-8-5z"/><path d="M12 7.5c0-2 .8-3.6 2.4-4.4"/><path d="M12.8 5.5c1.4-1.6 3.4-1.8 4.7-1-1 1.6-3 2-4.7 1z"/>',
+ pa:'<path d="M4 18.5V11a4 4 0 014-4h8a4 4 0 014 4v7.5z"/><path d="M8.2 9.5l1.8 2.7M12 9l1.8 2.7M15.8 9.5l1.6 2.4"/><path d="M3 18.5h18"/>',
  plat:'<path d="M4 17a8 8 0 0116 0"/><path d="M2.5 17h19"/><path d="M12 9V7.2M10.6 7h2.8"/><path d="M4 20h16"/>'};
 const IKW=[
- ['pizza',['pizza']],['sopa',['sopa','brou','caldo','crema de','escudella','gaspatxo','gazpacho']],
- ['postre',['pastis','tarta','flam','flan','coca de','crema catalana','gelat','postre','galetes','brownie','iogurt']],
- ['peix',['salmo','lluc','merluza','tonyina','atun','bacalla','bacalao','peix','pescado','gamba','calamar','sepia','musclo','mejillon','sardin','orada','dorada','llobarro','lubina','rap','marisc','sushi']],
+ ['taco',['taco','fajit','burrit','quesadill','nacho','enchilad','guacamol','mexica','chili con','tex mex']],
+ ['sushi',['sushi','maki','nigiri','sashimi','uramaki','temaki','poke ']],
+ ['hamburguesa',['hamburgues','burger']],
+ ['entrepa',['entrepa','bocadill','sandvitx','sandwich','bikini','mollete','wrap ']],
+ ['pizza',['pizza']],['sopa',['sopa','brou','caldo','crema de','escudella','gaspatxo','gazpacho','ramen']],
+ ['gelat',['gelat','helado','polo ','sorbet']],
+ ['iogurt',['iogurt','yogur','kefir']],
+ ['postre',['pastis','tarta','flam','flan','coca de','crema catalana','postre','galetes','brownie','arros amb llet','arroz con leche','natilles','natillas','mousse','crep','gofre']],
+ ['cervesa',['cerves','cervez','birra','vi ','vins','vino','cava ','xampany','champan','gin','vermut','sangria','licor','whisky','rom ','ron ','vodka','alcohol','sidra','tequila']],
+ ['cafe',['cafe','capuccino','cappuccino','espresso','tallat','cortado','te ','infusio','poleo','xocolata desfeta','cacau','cola cao']],
+ ['llet',['llet','leche','batut','batido']],
+ ['aigua',['aigua','agua']],
+ ['fruita',['fruita','fruta','macedonia','poma','platan','taronj','maduix','pinya','meloco','pressec','sindria']],
+ ['pa',['pa ','pan ','barra','baguet','torrad','tostad','panet']],
+ ['peix',['salmo','lluc','merluza','tonyina','atun','bacalla','bacalao','peix','pescado','gamba','calamar','sepia','musclo','mejillon','sardin','orada','dorada','llobarro','lubina','rap','marisc']],
  ['pollastre',['pollastre','pollo','gall dindi','pavo','ales de']],
- ['carn',['vedella','ternera','porc','cerdo','carn','carne','xai','cordero','hamburgues','botifarr','llom','lomo','conill','conejo','mandonguill','albondig','filet','bistec','costell']],
+ ['carn',['vedella','ternera','porc','cerdo','carn','carne','xai','cordero','botifarr','llom','lomo','conill','conejo','mandonguill','albondig','filet','bistec','costell','pernil','jamon','xoric','chorizo','fuet','salsitx','salchich','hamburgues']],
  ['pasta',['pasta','espaguet','macarron','fideu','tallarin','lasany','lasana','ravioli','canelo','tortellini','gnocchi','nyoqui']],
  ['arros','arros arroz paella risotto'.split(' ')],
  ['llegums',['llenti','lenteja','cigro','garbanzo','mongeta seca','alubia','fabes','humus','hummus']],
  ['ou',['truita','tortilla','ous ','ou ','huevo','omelette']],
  ['verdura',['amanida','ensalada','verdur','enciam','lechuga','espinac','bledes','carbasso','alberginia','escalivada','bolets','cuscus']]];
+const NAME_ONLY=['taco','sushi','hamburguesa','entrepa','pizza','sopa','gelat','iogurt','postre','cervesa','cafe','llet','aigua','fruita','pa','ou'];
 function iconOf(p){
   const has=(t,ws)=>ws.some(w=>t.includes(' '+w));
   const nm=' '+deacc(p.nombre||'')+' ';
   for(const[k,ws]of IKW)if(has(nm,ws))return k;
   const ing=' '+(p.ings||[]).map(i=>deacc(i.n)).join(' ')+' ';
-  for(const[k,ws]of IKW)if(!['pizza','sopa','postre','ou'].includes(k)&&has(ing,ws))return k;
+  for(const[k,ws]of IKW)if(!NAME_ONLY.includes(k)&&has(ing,ws))return k;
   if(has(ing,['ous ','ou ','huevo']))return 'ou';
   return 'plat';
 }
