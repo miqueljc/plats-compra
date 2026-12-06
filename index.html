@@ -70,7 +70,7 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
 .dish.sel h3{padding-right:20px}
 </style>
 <main>
-<section class="view on" id="v-platos"><div class="wrap"><div id="platos"></div></div></section>
+<section class="view on" id="v-platos"><div class="wrap"><input id="qp" class="srch" type="search" placeholder="Cerca un plat o un ingredient…" aria-label="Cerca plats" autocomplete="off"><div id="platos"></div></div></section>
 
 <style>
 .add{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:6px;margin-bottom:12px}
@@ -99,6 +99,7 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
   </form>
   <div id="lista"></div>
   <div class="tools" id="ltools"><span class="note">Toca un producte quan el posis al carro.</span><button class="btn ghost" id="vaciar">Buida la llista</button></div>
+  <div id="recents"></div>
 </div></section>
 
 <style>
@@ -106,7 +107,9 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
 .rec>span:not(.ar){flex:1;min-width:0}.rec h3{font-size:15px}.rec small{color:var(--mute);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec .ar{margin-left:auto;color:var(--mute);font-size:20px}
 .ed label{display:block;font-size:12px;font-weight:700;color:var(--mute);margin:12px 2px 4px}
-.ing{display:grid;grid-template-columns:26px minmax(0,1.3fr) minmax(0,1fr) 40px;gap:6px;margin-bottom:6px;align-items:center}
+.ing{display:grid;grid-template-columns:26px 70px 92px minmax(0,1fr) 40px;grid-template-areas:'h n n n x' '. q u s s';gap:6px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line);align-items:center}
+.ing .hdl{grid-area:h}.ing .in-n{grid-area:n}.ing .x{grid-area:x}.ing .in-q{grid-area:q}.ing .in-u{grid-area:u}.ing .in-s{grid-area:s}
+.in-u{font:inherit;font-size:15px;min-height:40px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 6px;width:100%}
 .hdl{display:grid;place-items:center;height:40px;font-size:20px;color:var(--mute);cursor:grab;touch-action:none}
 .x{width:40px;height:40px;border-radius:12px;border:1.5px solid var(--line);background:none;font-size:20px;color:var(--mute)}
 .back{background:none;border:0;color:var(--g2);font-weight:700;min-height:40px;padding:0 4px;margin-bottom:4px}
@@ -121,7 +124,7 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
   </form>
   <div id="habs"></div>
 </div></section>
-<section class="view" id="v-recetas"><div class="wrap"><div id="recetas"></div></div></section>
+<section class="view" id="v-recetas"><div class="wrap"><input id="qr" class="srch" type="search" placeholder="Cerca una recepta o un ingredient…" aria-label="Cerca receptes" autocomplete="off"><div id="recetas"></div></div></section>
 
 <style>
 .padd{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 84px auto;gap:6px;margin-bottom:8px}
@@ -233,6 +236,12 @@ body.dragging{touch-action:none}
 .urlrow .btn[hidden]{display:none}
 .lk{width:14px;height:14px;fill:none;stroke:var(--mute);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-left:6px;vertical-align:-1px}
 #isellink{display:inline-block;text-decoration:none;margin:2px 0 0}#isellink[hidden]{display:none}
+.srch{margin-bottom:10px;padding-left:36px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a978f' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E") 11px center/18px no-repeat}
+.srch[hidden]{display:none}
+.isr .qt{font-size:12px;font-weight:700;color:var(--g2);white-space:nowrap}
+.rec-l .rc{cursor:default}.rec-l .rc b{color:var(--mute);font-weight:500}.rec-l .rc>span{display:flex;align-items:baseline;gap:8px;flex:1;min-width:0}
+.rec-l .rc small{color:var(--mute);font-size:12px;margin-left:auto;white-space:nowrap}
+.rec-l .lnk{flex:none;white-space:nowrap}
 #sug{position:absolute;z-index:7;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);overflow:hidden}
 #sug button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);min-height:42px;padding:0 14px;font-size:15px}
 #sug button:first-child{border-top:0}
@@ -344,6 +353,7 @@ const hist=(n,s)=>S.preus.filter(x=>norm(x.n)===norm(n)&&norm(x.s)===norm(s)).so
 const lastPrice=(n,s)=>{const h=hist(n,s);return h.length?h[h.length-1].p:null};
 function snap(msg,k='lista'){undoSnap={k,v:JSON.stringify(S[k])};toast(msg)}
 function restore(k,v){
+  if(k==='lista'){const ids=new Set(JSON.parse(v).map(x=>x.id));S.app.filter(d=>d.id.startsWith('r-')&&ids.has(d.id.slice(2))).forEach(d=>del('app',d.id))}
   const old=JSON.parse(v),ids=new Set(old.map(x=>x.id));
   [...S[k]].forEach(x=>{if(!ids.has(x.id))del(k,x.id)});
   old.forEach(x=>{const c=S[k].find(y=>y.id===x.id);if(!c||JSON.stringify(c)!==JSON.stringify(x))put(k,x)});
@@ -390,6 +400,8 @@ function grupsOrd(list,catFn,key,fallback){
   G.forEach(g=>g.it.sort((a,b)=>ordKey(a)-ordKey(b)));return G;
 }
 const grups=list=>grupsOrd(list,catOf,'cats-plats');
+const qOf=id=>deacc(($(id)||{}).value||'');
+const matchQ=(p,q)=>!q||deacc(p.nombre).includes(q)||(p.ings||[]).some(i=>deacc(i.n).includes(q));
 const safeUrl=u=>{u=String(u||'').trim();if(!u)return'';if(!/^https?:\/\//i.test(u))u='https://'+u;try{const x=new URL(u);return/^https?:$/.test(x.protocol)&&x.hostname.includes('.')?x.href:''}catch(_){return''}};
 const LINK='<svg class="lk" viewBox="0 0 24 24" aria-label="Té enllaç a la recepta" role="img"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>';
 let folds=(()=>{try{return new Set(JSON.parse(localStorage.getItem('plegats')||'[]'))}catch(_){return new Set()}})();
@@ -463,19 +475,21 @@ const ico=p=>`<svg class="dico" viewBox="0 0 24 24" aria-hidden="true">${ICO[ico
 
 let fcat=(()=>{try{return localStorage.getItem('filtre-cat')||''}catch(_){return''}})();
 function rPlatos(){
-  const sel=selected();
+  const sel=selected(),q=qOf('#qp'),DI=q?'':' data-drag="it"';
   if(!S.platos.length){$('#platos').innerHTML=`<div class="empty"><b>Encara no tens plats</b>Crea'ls a la pestanya Receptes.<br><br><button class="btn" data-go="recetas">Crea el meu primer plat</button>${S.lista.length?'':'<br><br><button class="btn ghost" id="imp">Carrega les dades de la versió de Claude</button>'}</div>`;return}
   const cs=cats(),hasSense=S.platos.some(p=>!catOf(p));
   if(fcat&&!cs.some(c=>norm(c)===fcat)&&!(fcat==='-'&&hasSense))fcat='';
-  const card=p=>{const on=sel.has(p.id);return`<button class="dish${on?' sel':''}" data-p="${e(p.id)}" data-drag="it" data-id="${e(p.id)}" aria-pressed="${on}" aria-label="${e(p.nombre||'Sense nom')}${on?', a la llista':''}">${ico(p)}<h3>${e(p.nombre||'Sense nom')}</h3></button>`};
+  const card=p=>{const on=sel.has(p.id);return`<button class="dish${on?' sel':''}" data-p="${e(p.id)}"${DI} data-id="${e(p.id)}" aria-pressed="${on}" aria-label="${e(p.nombre||'Sense nom')}${on?', a la llista':''}">${ico(p)}<h3>${e(p.nombre||'Sense nom')}</h3></button>`};
   let h='';
   if(cs.length){
     const opts=[['','Tots'],...grups(S.platos).map(g=>g.k).filter(Boolean).map(c=>[norm(c),c]),...(hasSense?[['-',SENSE]]:[])];
     h+=`<div class="fchips" role="group" aria-label="Filtra per categoria">${opts.map(([k,l])=>`<button data-fc="${e(k)}" aria-pressed="${fcat===k}" class="${fcat===k?'on':''}">${e(l)}</button>`).join('')}</div>`;
-    const list=S.platos.filter(p=>!fcat||(fcat==='-'?!catOf(p):norm(catOf(p))===fcat));
-    h+=grups(list).map(G=>`<section class="grp${isFold('p:'+norm(G.k))?' closed':''}" data-cat="${e(G.k)}"><h2 class="cath"${fcat?'':' data-drag="cat"'}>${e(G.c)}<span>${G.it.length}</span><button class="fold" data-fold="p:${e(norm(G.k))}" aria-expanded="${!isFold('p:'+norm(G.k))}" aria-label="Plega o desplega ${e(G.c)}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></h2><div class="grid" data-items>${G.it.map(card).join('')}</div></section>`).join('');
-    h+=`<p class="note">Mantén premut un plat per moure'l${fcat?'':', o el títol d\'una categoria per canviar-ne l\'ordre'}.</p>`;
-  }else h+=`<section class="grp" data-cat=""><div class="grid" data-items>${grups(S.platos).flatMap(G=>G.it).map(card).join('')}</div></section><p class="note">Mantén premut un plat per moure'l. Pots agrupar els plats posant-los una categoria a Receptes.</p>`;
+    const list=S.platos.filter(p=>(!fcat||(fcat==='-'?!catOf(p):norm(catOf(p))===fcat))&&matchQ(p,q));
+    h+=grups(list).map(G=>`<section class="grp${isFold('p:'+norm(G.k))?' closed':''}" data-cat="${e(G.k)}"><h2 class="cath"${fcat||q?'':' data-drag="cat"'}>${e(G.c)}<span>${G.it.length}</span><button class="fold" data-fold="p:${e(norm(G.k))}" aria-expanded="${!isFold('p:'+norm(G.k))}" aria-label="Plega o desplega ${e(G.c)}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></h2><div class="grid" data-items>${G.it.map(card).join('')}</div></section>`).join('');
+    if(q&&!list.length)h+=`<div class="empty">Cap plat coincideix amb «${e(($('#qp')||{}).value)}».</div>`;
+    else h+=`<p class="note">${q?'Esborra la cerca per poder moure plats.':`Mantén premut un plat per moure'l${fcat?'':', o el títol d\'una categoria per canviar-ne l\'ordre'}.`}</p>`;
+  }else{const L=grups(S.platos).flatMap(G=>G.it).filter(p=>matchQ(p,q));
+    h+=L.length?`<section class="grp" data-cat=""><div class="grid" data-items>${L.map(card).join('')}</div></section><p class="note">${q?'Esborra la cerca per poder moure plats.':"Mantén premut un plat per moure'l. Pots agrupar els plats posant-los una categoria a Receptes."}</p>`:`<div class="empty">Cap plat coincideix amb «${e(($('#qp')||{}).value)}».</div>`}
   if(sel.size)h+=`<p class="note">${pl(sel.size,'plat','plats')} a la llista.</p>`;
   $('#platos').innerHTML=h;
 }
@@ -514,7 +528,20 @@ function rHabs(){
     :`<button class="it hb${on?' on':''}" data-hab="${e(d.id)}" data-drag="it" data-id="${e(d.id)}" aria-pressed="${on}" style="--c:${c}"><span class="ck"></span><span><b>${e(d.n)}</b>${d.s?`<small>${e(d.s)}</small>`:''}</span></button>`}).join('')}</div></section>`).join('');
   $('#habs').innerHTML=out;
 }
+let recOpen=(()=>{try{return localStorage.getItem('recents-obert')!=='0'}catch(_){return true}})();
+const recents=()=>S.app.filter(d=>d.id.startsWith('r-')&&d.n).sort((a,b)=>(b.w||0)-(a.w||0));
+function addRecent(i){
+  put('app',{id:'r-'+i.id,n:i.n,s:i.s||'',p:i.p||[],...(i.m?{m:true}:{}),w:Date.now()});
+  recents().slice(15).forEach(d=>del('app',d.id));
+}
+function rRecents(){
+  const R=recents();if(!R.length){$('#recents').innerHTML='';return}
+  const ago=w=>{const m=Math.round((Date.now()-w)/60000);return m<1?'ara mateix':m<60?`fa ${m} min`:m<1440?`fa ${Math.round(m/60)} h`:`fa ${Math.round(m/1440)} d`};
+  $('#recents').innerHTML=`<h2 class="cath" style="margin-top:20px">Comprats recentment<span>${R.length}</span><button class="fold" id="recfold" aria-expanded="${recOpen}" aria-label="Plega o desplega els comprats recentment"><svg viewBox="0 0 24 24" style="${recOpen?'':'transform:rotate(-90deg)'}"><path d="M6 9l6 6 6-6"/></svg></button></h2>`+
+   (recOpen?`<div class="shop rec-l">${R.map(d=>`<div class="it rc"><span><b>${e(d.n)}</b><small>${e([d.s,ago(d.w)].filter(Boolean).join(' · '))}</small></span><button class="lnk" data-rec="${e(d.id)}" aria-label="Torna ${e(d.n)} a la llista">↺ Torna-hi</button></div>`).join('')}</div>`:'');
+}
 function rLista(){
+  rRecents();
   const g=new Map();S.lista.forEach(i=>{const k=norm(i.s);if(!g.has(k))g.set(k,{s:i.s||'Sense supermercat',it:[]});g.get(k).it.push(i)});
   const names=Object.fromEntries(S.platos.map(p=>[p.id,p.nombre]));
   const groups=[...g.entries()].sort((a,b)=>(a[0]?0:1)-(b[0]?0:1)||a[1].s.localeCompare(b[1].s,'ca'));
@@ -539,13 +566,18 @@ function rPas(){
 }
 
 function rRecetas(){
-  if(editing){const p=S.platos.find(x=>x.id===editing);if(p)return rEditor(p);editing=null}
+  $('#qr').hidden=!!editing;
+  if(editing){const p=S.platos.find(x=>x.id===editing);if(p)return rEditor(p);editing=null;$('#qr').hidden=false}
+  const q=qOf('#qr'),DI=q?'':' data-drag="it"',DC=q?'':' data-drag="cat"',LST=S.platos.filter(p=>matchQ(p,q));
   const ej=S.platos.some(p=>p.ej);
   $('#recetas').innerHTML=`<div class="row" style="margin-bottom:10px"><button class="btn" id="nuevo">+ Nou plat</button></div>`+
-  (S.platos.length?grups(S.platos).map(G=>`<section class="grp${cats().length&&isFold('r:'+norm(G.k))?' closed':''}" data-cat="${e(G.k)}">`+(cats().length?`<h2 class="cath" data-drag="cat">${e(G.c)}<span>${G.it.length}</span><button class="fold" data-fold="r:${e(norm(G.k))}" aria-expanded="${!isFold('r:'+norm(G.k))}" aria-label="Plega o desplega ${e(G.c)}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></h2>`:'')+`<div data-items>${G.it.map(p=>`<button class="rec" data-e="${e(p.id)}" data-drag="it" data-id="${e(p.id)}">${ico(p)}<span><h3>${e(p.nombre||'Sense nom')}${safeUrl(p.url)?LINK:''}</h3><small>${e((p.ings||[]).map(i=>i.n).filter(Boolean).join(', ')||'Sense ingredients')}</small></span><span class="ar">›</span></button>`).join('')}</div></section>`).join('')+`<p class="note">Mantén premuda una recepta per moure-la${cats().length?' o canviar-la de categoria; mantén premut el títol d\'una categoria per pujar-la o baixar-la':''}.</p>`:`<div class="empty"><b>Encara no hi ha receptes</b>Prem «Nou plat» i escriu-ne els ingredients.</div>`)+
+  (LST.length?grups(LST).map(G=>`<section class="grp${cats().length&&isFold('r:'+norm(G.k))?' closed':''}" data-cat="${e(G.k)}">`+(cats().length?`<h2 class="cath"${DC}>${e(G.c)}<span>${G.it.length}</span><button class="fold" data-fold="r:${e(norm(G.k))}" aria-expanded="${!isFold('r:'+norm(G.k))}" aria-label="Plega o desplega ${e(G.c)}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></h2>`:'')+`<div data-items>${G.it.map(p=>`<button class="rec" data-e="${e(p.id)}"${DI} data-id="${e(p.id)}">${ico(p)}<span><h3>${e(p.nombre||'Sense nom')}${safeUrl(p.url)?LINK:''}</h3><small>${e((p.ings||[]).map(i=>i.n).filter(Boolean).join(', ')||'Sense ingredients')}</small></span><span class="ar">›</span></button>`).join('')}</div></section>`).join('')+`<p class="note">${q?'Esborra la cerca per poder moure receptes.':''}${q?'':'Mantén premuda una recepta per moure-la'}${q?'':cats().length?' o canviar-la de categoria; mantén premut el títol d\'una categoria per pujar-la o baixar-la':''}${q?'':'.'}</p>`:(q?`<div class="empty">Cap recepta coincideix amb «${e($('#qr').value)}».</div>`:`<div class="empty"><b>Encara no hi ha receptes</b>Prem «Nou plat» i escriu-ne els ingredients.</div>`))+
   (ej?`<p class="note">Els plats que venen de sèrie són d'exemple: edita'ls o esborra'ls.</p>`:'');
 }
-function ingRow(i,k){return`<div class="ing" data-k="${k}"><span class="hdl" data-drag="ing" aria-label="Arrossega per ordenar" role="img">≡</span><input data-f="n" value="${e(i.n)}" placeholder="Ingredient" aria-label="Ingredient" data-ac="i"><input data-f="s" value="${e(i.s)}" placeholder="Supermercat" aria-label="Supermercat" data-ac="s"><button class="x" data-del="${k}" aria-label="Treu l'ingredient">×</button></div>`}
+const UNITS=[['','—'],['u','unitats'],['g','g'],['kg','kg'],['ml','ml'],['cl','cl'],['l','l']];
+const qNum=q=>{const v=parseFloat(String(q??'').replace(',','.'));return isFinite(v)&&v>0?v:null};
+const fmtQ=i=>{const v=qNum(i.q);if(v==null)return'';const n=String(+v.toFixed(2)).replace('.',',');return i.u==='u'||!i.u?`${n} ${i.u==='u'?(v===1?'unitat':'unitats'):''}`.trim():`${n} ${i.u}`};
+function ingRow(i,k){return`<div class="ing" data-k="${k}"><span class="hdl" data-drag="ing" aria-label="Arrossega per ordenar" role="img">≡</span><input class="in-n" data-f="n" value="${e(i.n)}" placeholder="Ingredient" aria-label="Ingredient" data-ac="i"><button class="x" data-del="${k}" aria-label="Treu l'ingredient">×</button><input class="in-q" data-f="q" value="${e(i.q??'')}" placeholder="Quant." aria-label="Quantitat" inputmode="decimal"><select class="in-u" data-f="u" aria-label="Unitat">${UNITS.map(([v,l])=>`<option value="${v}"${(i.u||'')===v?' selected':''}>${l}</option>`).join('')}</select><input class="in-s" data-f="s" value="${e(i.s)}" placeholder="Supermercat" aria-label="Supermercat" data-ac="s"></div>`}
 function rEditor(p){
   $('#recetas').innerHTML=`<div class="ed"><button class="back" id="volver">‹ Totes les receptes</button>
   <label for="enom">Nom del plat</label><input id="enom" value="${e(p.nombre)}" placeholder="Ex.: Llenties estofades">
@@ -594,7 +626,11 @@ document.addEventListener('click',ev=>{
   if(t.dataset.p){const p=S.platos.find(x=>x.id===t.dataset.p);if(!p)return;openSel(p);return}
   if(t.dataset.i){const id=t.dataset.i,i=S.lista.find(x=>x.id===id);if(!i||t.classList.contains('bye'))return;
     t.classList.add('bye');snap(`Comprat: ${i.n}`);
-    setTimeout(()=>{del('lista',id);render()},280);return}
+    setTimeout(()=>{del('lista',id);addRecent(i);render()},280);return}
+  if(t.dataset.rec){const r=appDoc(t.dataset.rec);if(!r)return;
+    if(!inList(r.n,r.s))put('lista',{id:uid(),n:r.n,s:r.s||'',p:r.p||[],...(r.m?{m:true}:{}),t:Date.now()});
+    del('app',r.id);toast('Tornat a la llista: '+r.n);render();return}
+  if(t.id==='recfold'){recOpen=!recOpen;try{localStorage.setItem('recents-obert',recOpen?'1':'0')}catch(_){}rLista();return}
   if(t.id==='tundo'&&undoSnap){restore(undoSnap.k,undoSnap.v);undoSnap=null;$('#toast').classList.remove('on');render();return}
   if(t.id==='vaciar'){twice(t,'vac','Toca un altre cop per buidar',()=>{snap('Llista buidada');[...S.lista].forEach(x=>del('lista',x.id));render()});return}
   if(t.dataset.sp!=null){const n=t.dataset.sp,k=known().get(norm(n));$('#pn').value=n;$('#ps').value=(k&&k.s)||'';$('#pp').value='';$('#pp').focus();scrollTo(0,0);return}
@@ -614,16 +650,19 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('input',ev=>{
   const t=ev.target;
+  if(t.id==='qp'){rPlatos();return}
+  if(t.id==='qr'){rRecetas();return}
   if(t.id==='pf'){pfilter=t.value;const pos=t.selectionStart;rPreus();const f=$('#pf');if(f){f.focus();f.setSelectionRange(pos,pos)}return}
   const p=editing&&S.platos.find(x=>x.id===editing);if(!p)return;
   if(t.id==='enom'){p.nombre=t.value;delete p.ej;put('platos',p);return}
   if(t.id==='ecat'){p.cat=t.value;delete p.ej;put('platos',p);return}
   if(t.id==='eurl'){p.url=t.value.trim();delete p.ej;put('platos',p);const u=safeUrl(p.url),a=$('#eurlgo');a.hidden=!u;a.href=u||'#';return}
   const r=t.closest('.ing');if(!r)return;const i=p.ings[+r.dataset.k];if(!i)return;
-  i[t.dataset.f]=t.value;delete p.ej;
+  i[t.dataset.f]=t.value;if(t.dataset.f==='q'||t.dataset.f==='u'){if(!i.q)delete i.q;if(!i.u)delete i.u}delete p.ej;
   if(t.dataset.f==='n'){const k=known().get(norm(t.value));const sIn=r.querySelector('[data-f=s]');if(k&&k!==i&&k.s&&!sIn.value){sIn.value=k.s;i.s=k.s}}
   put('platos',p);
 });
+document.addEventListener('change',ev=>{const t=ev.target;if(t.tagName==='SELECT'&&t.dataset.f==='u'&&editing){const p=S.platos.find(x=>x.id===editing),r=t.closest('.ing');const i=p&&r&&p.ings[+r.dataset.k];if(i){i.u=t.value;if(!i.u)delete i.u;put('platos',p)}}});
 $('#fadd').addEventListener('submit',ev=>{
   ev.preventDefault();const n=$('#an').value.trim();if(!n)return;
   let s=$('#as').value.trim();if(!s){const k=known().get(norm(n));if(k)s=k.s||''}
@@ -701,7 +740,7 @@ function rSel(){
   $('#iseltt').innerHTML=ico(p)+`<span>${e(p.nombre||'Sense nom')}</span>`;
   {const u=safeUrl(p.url),a=$('#isellink');a.hidden=!u;if(u)a.href=u;else a.removeAttribute('href')}
   $('#isellist').innerHTML=isel.ings.map((i,k)=>{const other=S.lista.find(x=>sameIt(x,i)&&!(x.p||[]).includes(p.id));
-    return`<label class="isr"><input type="checkbox" data-ck="${k}"${isel.ck[k]?' checked':''}><span class="bx"></span><span class="nm"><b>${e(i.n)}</b>${i.s?`<small>${e(i.s)}</small>`:''}</span>${other?'<em>ja és a la llista</em>':''}</label>`}).join('');
+    return`<label class="isr"><input type="checkbox" data-ck="${k}"${isel.ck[k]?' checked':''}><span class="bx"></span><span class="nm"><b>${e(i.n)}</b>${fmtQ(i)?`<span class="qt">${e(fmtQ(i))}</span>`:''}${i.s?`<small>${e(i.s)}</small>`:''}</span>${other?'<em>ja és a la llista</em>':''}</label>`}).join('');
   const n=isel.ck.filter(Boolean).length;
   $('#iselok').textContent=isel.was?(n?`Desa (${n})`:'Treu el plat de la llista'):(n?`Afegeix ${n} a la llista`:'Tria algun ingredient');
   $('#iselok').disabled=!isel.was&&!n;
