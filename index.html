@@ -302,7 +302,7 @@ let prefRef=null,prefT=0;
 function savePref(){try{localStorage.setItem(TKEY,JSON.stringify(S.tema||{}))}catch(_){}
   if(prefRef){clearTimeout(prefT);prefT=setTimeout(()=>prefRef.set({tema:S.tema||{}}).catch(()=>{}),500)}}
 for(const k of['platos','lista','preus','app'])if(!Array.isArray(S[k]))S[k]=[];
-let view='platos',editing=null,undoSnap=null,toastT=0,confirmT={},openHist=null,pfilter='';
+let view='lista',editing=null,undoSnap=null,toastT=0,confirmT={},openHist=null,pfilter='';
 
 const PAL=['#1f8a4c','#e2492f','#d99a0b','#2f6fd6','#8a4fd1','#d1457f','#139a9a','#7a5a3a'];
 const color=s=>{if(!s)return'#8a978f';let h=0;for(const c of norm(s))h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
@@ -375,6 +375,7 @@ function render(){
   $('#ttl').textContent=TT[view];
   const n=S.lista.length;$('#badge').hidden=!n;$('#badge').textContent=n;
   ({platos:rPlatos,habs:rHabs,lista:rLista,recetas:rRecetas,preus:rPreus})[view]();
+  if(typeof syncNav==='function')syncNav();
 }
 const SENSE='Sense categoria';
 const catOf=p=>String(p.cat||'').trim();
@@ -606,9 +607,7 @@ document.addEventListener('click',ev=>{
   if(t.id==='nuevo'){const p={id:uid(),nombre:'',ings:[{n:'',s:''}],t:Date.now()};S.platos.push(p);editing=p.id;render();$('#enom').focus();return}
   if(t.dataset.e){editing=t.dataset.e;render();scrollTo(0,0);return}
   const p=editing&&S.platos.find(x=>x.id===editing);if(!p)return;
-  if(t.id==='volver'||t.id==='listo'){p.ings=(p.ings||[]).filter(i=>norm(i.n));if(p.cat!=null)p.cat=String(p.cat).trim();if(p.url!=null){const u=safeUrl(p.url);if(u)p.url=u;else delete p.url}
-    if(!norm(p.nombre)&&!p.ings.length)del('platos',p.id);else put('platos',p);
-    editing=null;render();scrollTo(0,0);return}
+  if(t.id==='volver'||t.id==='listo'){exitEditor();return}
   if(t.id==='mas'){p.ings.push({n:'',s:''});$('#ings').insertAdjacentHTML('beforeend',ingRow(p.ings.at(-1),p.ings.length-1));$('#ings .ing:last-child input').focus();return}
   if(t.dataset.del!=null){p.ings.splice(+t.dataset.del,1);$('#ings').innerHTML=p.ings.map(ingRow).join('');put('platos',p);return}
   if(t.id==='borrar'){twice(t,'del','Toca un altre cop per esborrar',()=>{quitarPlato(p.id);del('platos',p.id);editing=null;render()});return}
@@ -660,6 +659,32 @@ pas.addEventListener('click',ev=>{
 });
 pas.addEventListener('change',ev=>{const sel=ev.target.closest('select[data-sn]');if(!sel)return;
   const n=sel.dataset.sn;put('app',{id:'i-'+enc(norm(n)),n,sec:sel.value});render()});
+
+function exitEditor(){
+  const p=editing&&S.platos.find(x=>x.id===editing);
+  if(p){p.ings=(p.ings||[]).filter(i=>norm(i.n));if(p.cat!=null)p.cat=String(p.cat).trim();if(p.url!=null){const u=safeUrl(p.url);if(u)p.url=u;else delete p.url}
+    if(!norm(p.nombre)&&!p.ings.length)del('platos',p.id);else put('platos',p)}
+  acHide();editing=null;render();scrollTo(0,0);
+}
+
+/* ---------- botó «enrere» del mòbil: tanca la finestra oberta o surt de l'editor ---------- */
+let navGuard=false,navSkip=0;
+function anyLayer(){return!!editing||!$('#isel').hidden||!$('#pas').hidden||!$('#opts').hidden}
+function syncNav(){
+  const want=anyLayer();
+  if(want&&!navGuard){history.pushState({g:1},'',location.href);navGuard=true}
+  else if(!want&&navGuard){navGuard=false;navSkip++;history.back()}
+}
+addEventListener('popstate',()=>{
+  if(navSkip){navSkip--;return}
+  navGuard=false;
+  if(!$('#isel').hidden){$('#isel').hidden=true;isel=null}
+  else if(!$('#pas').hidden)$('#pas').hidden=true;
+  else if(!$('#opts').hidden)$('#opts').hidden=true;
+  else if(editing)exitEditor();
+  syncNav();
+});
+new MutationObserver(()=>syncNav()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
 
 /* ---------- triar ingredients en tocar un plat ---------- */
 let isel=null;
