@@ -443,7 +443,8 @@ const NAME_ONLY=['taco','sushi','hamburguesa','entrepa','pizza','sopa','gelat','
 function iconOf(p){
   const has=(t,ws)=>ws.some(w=>t.includes(' '+w));
   const nm=' '+deacc(p.nombre||'')+' ';
-  for(const[k,ws]of IKW)if(has(nm,ws))return k;
+  let best=null,bi=1e9;for(const[k,ws]of IKW)for(const w of ws){const i=nm.indexOf(' '+w);if(i>=0&&i<bi){bi=i;best=k}}
+  if(best)return best;
   const ing=' '+(p.ings||[]).map(i=>deacc(i.n)).join(' ')+' ';
   for(const[k,ws]of IKW)if(!NAME_ONLY.includes(k)&&has(ing,ws))return k;
   if(has(ing,['ous ','ou ','huevo']))return 'ou';
