@@ -107,9 +107,7 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
 .rec>span:not(.ar){flex:1;min-width:0}.rec h3{font-size:15px}.rec small{color:var(--mute);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec .ar{margin-left:auto;color:var(--mute);font-size:20px}
 .ed label{display:block;font-size:12px;font-weight:700;color:var(--mute);margin:12px 2px 4px}
-.ing{display:grid;grid-template-columns:26px 70px 92px minmax(0,1fr) 40px;grid-template-areas:'h n n n x' '. q u s s';gap:6px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line);align-items:center}
-.ing .hdl{grid-area:h}.ing .in-n{grid-area:n}.ing .x{grid-area:x}.ing .in-q{grid-area:q}.ing .in-u{grid-area:u}.ing .in-s{grid-area:s}
-.in-u{font:inherit;font-size:15px;min-height:40px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 6px;width:100%}
+.ing{display:grid;grid-template-columns:26px minmax(0,1.3fr) minmax(0,1fr) 40px;gap:6px;margin-bottom:6px;align-items:center}
 .hdl{display:grid;place-items:center;height:40px;font-size:20px;color:var(--mute);cursor:grab;touch-action:none}
 .x{width:40px;height:40px;border-radius:12px;border:1.5px solid var(--line);background:none;font-size:20px;color:var(--mute)}
 .back{background:none;border:0;color:var(--g2);font-weight:700;min-height:40px;padding:0 4px;margin-bottom:4px}
@@ -577,7 +575,7 @@ function rRecetas(){
 const UNITS=[['','—'],['u','unitats'],['g','g'],['kg','kg'],['ml','ml'],['cl','cl'],['l','l']];
 const qNum=q=>{const v=parseFloat(String(q??'').replace(',','.'));return isFinite(v)&&v>0?v:null};
 const fmtQ=i=>{const v=qNum(i.q);if(v==null)return'';const n=String(+v.toFixed(2)).replace('.',',');return i.u==='u'||!i.u?`${n} ${i.u==='u'?(v===1?'unitat':'unitats'):''}`.trim():`${n} ${i.u}`};
-function ingRow(i,k){return`<div class="ing" data-k="${k}"><span class="hdl" data-drag="ing" aria-label="Arrossega per ordenar" role="img">≡</span><input class="in-n" data-f="n" value="${e(i.n)}" placeholder="Ingredient" aria-label="Ingredient" data-ac="i"><button class="x" data-del="${k}" aria-label="Treu l'ingredient">×</button><input class="in-q" data-f="q" value="${e(i.q??'')}" placeholder="Quant." aria-label="Quantitat" inputmode="decimal"><select class="in-u" data-f="u" aria-label="Unitat">${UNITS.map(([v,l])=>`<option value="${v}"${(i.u||'')===v?' selected':''}>${l}</option>`).join('')}</select><input class="in-s" data-f="s" value="${e(i.s)}" placeholder="Supermercat" aria-label="Supermercat" data-ac="s"></div>`}
+function ingRow(i,k){return`<div class="ing" data-k="${k}"><span class="hdl" data-drag="ing" aria-label="Arrossega per ordenar" role="img">≡</span><input data-f="n" value="${e(i.n)}" placeholder="Ingredient" aria-label="Ingredient" data-ac="i"><input data-f="s" value="${e(i.s)}" placeholder="Supermercat" aria-label="Supermercat" data-ac="s"><button class="x" data-del="${k}" aria-label="Treu l'ingredient">×</button></div>`}
 function rEditor(p){
   $('#recetas').innerHTML=`<div class="ed"><button class="back" id="volver">‹ Totes les receptes</button>
   <label for="enom">Nom del plat</label><input id="enom" value="${e(p.nombre)}" placeholder="Ex.: Llenties estofades">
@@ -740,7 +738,7 @@ function rSel(){
   $('#iseltt').innerHTML=ico(p)+`<span>${e(p.nombre||'Sense nom')}</span>`;
   {const u=safeUrl(p.url),a=$('#isellink');a.hidden=!u;if(u)a.href=u;else a.removeAttribute('href')}
   $('#isellist').innerHTML=isel.ings.map((i,k)=>{const other=S.lista.find(x=>sameIt(x,i)&&!(x.p||[]).includes(p.id));
-    return`<label class="isr"><input type="checkbox" data-ck="${k}"${isel.ck[k]?' checked':''}><span class="bx"></span><span class="nm"><b>${e(i.n)}</b>${fmtQ(i)?`<span class="qt">${e(fmtQ(i))}</span>`:''}${i.s?`<small>${e(i.s)}</small>`:''}</span>${other?'<em>ja és a la llista</em>':''}</label>`}).join('');
+    return`<label class="isr"><input type="checkbox" data-ck="${k}"${isel.ck[k]?' checked':''}><span class="bx"></span><span class="nm"><b>${e(i.n)}</b>${i.s?`<small>${e(i.s)}</small>`:''}</span>${other?'<em>ja és a la llista</em>':''}</label>`}).join('');
   const n=isel.ck.filter(Boolean).length;
   $('#iselok').textContent=isel.was?(n?`Desa (${n})`:'Treu el plat de la llista'):(n?`Afegeix ${n} a la llista`:'Tria algun ingredient');
   $('#iselok').disabled=!isel.was&&!n;
