@@ -240,6 +240,9 @@ body.dragging{touch-action:none}
 .rec-l .rc{cursor:default}.rec-l .rc b{color:var(--mute);font-weight:500}.rec-l .rc>span{display:flex;align-items:baseline;gap:8px;flex:1;min-width:0}
 .rec-l .rc small{color:var(--mute);font-size:12px;margin-left:auto;white-space:nowrap}
 .rec-l .lnk{flex:none;white-space:nowrap}
+#prop{font:inherit;font-size:16px;width:100%;padding:8px 11px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);resize:vertical;min-height:80px}
+#prop:focus{border-color:var(--g2);outline:none}
+#propsend:disabled{opacity:.6}
 #sug{position:absolute;z-index:7;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);overflow:hidden}
 #sug button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);min-height:42px;padding:0 14px;font-size:15px}
 #sug button:first-child{border-top:0}
@@ -282,6 +285,11 @@ body.dragging{touch-action:none}
   <label>Canvia de llista <small>per unir-te a una altra llista o crear-ne una de nova</small></label>
   <div class="row"><button class="btn ghost" id="leave">Surt d'aquesta llista</button></div>
   <p class="note">La llista no s'esborra: hi pots tornar obrint l'enllaç de casa.</p>
+  <label for="prop">Bústia de propostes <small>idees, canvis o problemes de l'app</small></label>
+  <textarea id="prop" rows="3" maxlength="2000" placeholder="Què canviaries o afegiries a l'app?"></textarea>
+  <input id="propnom" maxlength="60" placeholder="El teu nom (opcional)" aria-label="El teu nom (opcional)" style="margin-top:6px">
+  <div class="row" style="margin-top:8px"><button class="btn" id="propsend">Envia la proposta</button></div>
+  <p class="note" id="propmsg" role="status">Només ho llegirà el creador de l'app.</p>
 </div></div>
 
 <div id="isel" hidden><div class="sheet" role="dialog" aria-labelledby="iseltt">
@@ -859,6 +867,14 @@ function closeOpts(){opts.hidden=true}
 opts.addEventListener('click',ev=>{
   if(ev.target===opts||ev.target.closest('#optx'))return closeOpts();
   const b=ev.target.closest('[data-sw]');if(b)return setTema(b.dataset.sw,b.dataset.c);
+  if(ev.target.closest('#propsend')){
+    const tx=$('#prop').value.trim(),nm=$('#propnom').value.trim(),msg=$('#propmsg'),b=$('#propsend');
+    if(!tx){msg.textContent='Escriu primer la teva proposta.';msg.style.color='var(--t)';$('#prop').focus();return}
+    if(!window.__propose){msg.textContent="Ara mateix no es pot enviar. Torna-ho a provar més tard.";msg.style.color='var(--t)';return}
+    b.disabled=true;msg.style.color='';msg.textContent='Enviant…';
+    window.__propose(tx.slice(0,2000),nm.slice(0,60)).then(()=>{$('#prop').value='';msg.textContent='Gràcies! La proposta s\'ha enviat.';b.disabled=false},
+      ()=>{msg.textContent="No s'ha pogut enviar. Torna-ho a provar més tard.";msg.style.color='var(--t)';b.disabled=false});
+    return}
   if(ev.target.closest('#shareapp')){const u=location.origin+location.pathname;
     if(navigator.share)navigator.share({title:'Plats i compra',text:'Prova aquesta app per fer la llista de la compra. Prem «Crea una llista nova» i tindràs la teva.',url:u}).catch(()=>{});
     else if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast("Enllaç de l'app copiat")).catch(()=>toast(u));

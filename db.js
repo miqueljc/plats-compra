@@ -50,6 +50,15 @@ try {
   catch (_) { fs = getFirestore(app); }
   const P = p => `cases/${key}/${p}`;
   const snapDoc = s => ({ id: s.id, exists: s.exists(), data: () => s.data(), metadata: s.metadata });
+  // Bústia de propostes: es pot escriure però no llegir (només des de la consola de Firebase).
+  window.__propose = (text, nom) => {
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const data = { text, t: Date.now(), ...(nom ? { nom } : {}) };
+    return Promise.race([
+      setDoc(doc(fs, 'propostes', id), data),
+      new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))
+    ]);
+  };
   window.__setDb({
     // Les escriptures queden guardades al mòbil i s'envien quan hi ha connexió.
     doc: p => {
