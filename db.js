@@ -21,10 +21,10 @@ if (!key) {
   box.innerHTML = `<style>#casaBox{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:24px}
   #casaBox>div{max-width:420px;width:100%}#casaBox h2{font-size:22px;margin-bottom:8px}#casaBox p{color:var(--mute);margin:0 0 14px}
   #casaBox input{margin-bottom:8px}#casaBox .btn{width:100%;margin-bottom:8px}#casaBox .err{color:var(--t);font-size:13px;min-height:1.2em}</style>
-  <div><h2>Uneix-te a la llista de casa</h2><p>Enganxa l'enllaç que t'han enviat. Només cal fer-ho una vegada.</p>
+  <div><h2>Benvingut a Plats i compra</h2><p>Si t'han enviat l'enllaç d'una llista per compartir-la, enganxa'l aquí. Només cal fer-ho una vegada.</p>
   <input id="casaIn" placeholder="https://…#casa=…" aria-label="Enllaç de casa"><div class="err" id="casaErr"></div>
   <button class="btn" id="casaOk">Entra</button>
-  <p style="margin-top:18px">Encara no teniu llista?</p><button class="btn ghost" id="casaNew">Crea una llista nova</button></div>`;
+  <p style="margin-top:18px">O bé crea la teva pròpia llista, només per a tu i la gent que convidis:</p><button class="btn ghost" id="casaNew">Crea una llista nova</button></div>`;
   document.body.appendChild(box);
   box.querySelector('#casaOk').onclick = () => {
     const v = box.querySelector('#casaIn').value.trim();

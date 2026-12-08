@@ -277,6 +277,11 @@ body.dragging{touch-action:none}
   <label>Comparteix amb casa <small>qui tingui aquest enllaç veu i edita la llista</small></label>
   <div class="row"><button class="btn" id="share">Comparteix l'enllaç</button></div>
   <p class="note" id="shl" style="word-break:break-all;user-select:all"></p>
+  <label>Comparteix l'app amb un amic <small>tindrà la seva pròpia llista, separada de la vostra</small></label>
+  <div class="row"><button class="btn ghost" id="shareapp">Comparteix l'app</button></div>
+  <label>Canvia de llista <small>per unir-te a una altra llista o crear-ne una de nova</small></label>
+  <div class="row"><button class="btn ghost" id="leave">Surt d'aquesta llista</button></div>
+  <p class="note">La llista no s'esborra: hi pots tornar obrint l'enllaç de casa.</p>
 </div></div>
 
 <div id="isel" hidden><div class="sheet" role="dialog" aria-labelledby="iseltt">
@@ -299,7 +304,7 @@ const $=s=>document.querySelector(s);
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-3);
 const norm=s=>String(s||'').trim().toLowerCase();
-const KEY='plats-compra-v2';
+const KEY='plats-compra-v2:'+(((location.hash.match(/casa=([A-Za-z0-9_-]{20,})/)||[])[1])||(()=>{try{return localStorage.getItem('casa')||''}catch(_){return''}})());
 let S={platos:[],lista:[],preus:[],tema:null};
 try{const c=JSON.parse(localStorage.getItem(KEY));if(c&&Array.isArray(c.platos))S=c}catch(_){}
 const TKEY='tema-propi';
@@ -474,7 +479,7 @@ const ico=p=>`<svg class="dico" viewBox="0 0 24 24" aria-hidden="true">${ICO[ico
 let fcat=(()=>{try{return localStorage.getItem('filtre-cat')||''}catch(_){return''}})();
 function rPlatos(){
   const sel=selected(),q=qOf('#qp'),DI=q?'':' data-drag="it"';
-  if(!S.platos.length){$('#platos').innerHTML=`<div class="empty"><b>Encara no tens plats</b>Crea'ls a la pestanya Receptes.<br><br><button class="btn" data-go="recetas">Crea el meu primer plat</button>${S.lista.length?'':'<br><br><button class="btn ghost" id="imp">Carrega les dades de la versió de Claude</button>'}</div>`;return}
+  if(!S.platos.length){$('#platos').innerHTML=`<div class="empty"><b>Encara no tens plats</b>Crea'ls a la pestanya Receptes.<br><br><button class="btn" data-go="recetas">Crea el meu primer plat</button></div>`;return}
   const cs=cats(),hasSense=S.platos.some(p=>!catOf(p));
   if(fcat&&!cs.some(c=>norm(c)===fcat)&&!(fcat==='-'&&hasSense))fcat='';
   const card=p=>{const on=sel.has(p.id);return`<button class="dish${on?' sel':''}" data-p="${e(p.id)}"${DI} data-id="${e(p.id)}" aria-pressed="${on}" aria-label="${e(p.nombre||'Sense nom')}${on?', a la llista':''}">${ico(p)}<h3>${e(p.nombre||'Sense nom')}</h3></button>`};
@@ -854,6 +859,11 @@ function closeOpts(){opts.hidden=true}
 opts.addEventListener('click',ev=>{
   if(ev.target===opts||ev.target.closest('#optx'))return closeOpts();
   const b=ev.target.closest('[data-sw]');if(b)return setTema(b.dataset.sw,b.dataset.c);
+  if(ev.target.closest('#shareapp')){const u=location.origin+location.pathname;
+    if(navigator.share)navigator.share({title:'Plats i compra',text:'Prova aquesta app per fer la llista de la compra. Prem «Crea una llista nova» i tindràs la teva.',url:u}).catch(()=>{});
+    else if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast("Enllaç de l'app copiat")).catch(()=>toast(u));
+    return}
+  {const lb=ev.target.closest('#leave');if(lb){twice(lb,'leave','Toca un altre cop per sortir',()=>{try{localStorage.removeItem('casa');localStorage.removeItem(KEY)}catch(_){}location.replace(location.origin+location.pathname)});return}}
   if(ev.target.closest('#share')){const u=shareUrl();
     if(navigator.share)navigator.share({title:'Plats i compra',text:'La nostra llista de la compra',url:u}).catch(()=>{});
     else if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast("Enllaç copiat")).catch(()=>toast("Copia l'enllaç de sota"));
