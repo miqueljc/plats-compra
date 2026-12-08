@@ -62,14 +62,15 @@ try {
   // Lectura de tiquets amb Gemini (Firebase AI Logic), protegida amb App Check. Només es carrega quan es fa servir.
   const SDK = 'https://www.gstatic.com/firebasejs/12.12.0/';
   const RECAPTCHA_KEY = '6Lc9kUIuAAAAAJMv1r5rk6kE9byySyJbyhdNn6pz';
-  const MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  // El primer és ràpid (uns 3 s); el segon només s'usa si el primer deixa d'existir.
+  const MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
   const PROMPT = `You read photos of Spanish/Catalan supermarket receipts. Return ONLY JSON with this shape:
 {"super": string|null, "data": "YYYY-MM-DD"|null, "items": [{"original": string, "nom": string, "quantitat": number|null, "preu_unitari": number|null, "preu_total": number}]}
 Rules:
 - "super": the shop/chain name as people say it (e.g. "Mercadona", "Lidl", "Bonpreu", "Condis", "Caprabo", "Carrefour"), or null.
 - "data": purchase date, or null if not readable.
 - One item per purchased product line. Skip totals, subtotals, taxes (IVA), payment, change, bags only if they are not products, loyalty points and headers.
-- "original": the product text exactly as printed.
+- "original": the product description as printed, without the leading quantity and without the price.
 - "nom": a short, generic product name in Catalan, capitalised, without brand or size (e.g. "LECHE ENTERA HACENDADO 1L" -> "Llet", "PAPEL HIGIENICO 12R" -> "Paper higiènic").
 - "quantitat": number of units (or kilos for weighed products) if shown, else null.
 - "preu_unitari": price per unit (or per kilo) in euros if shown or computable, else null.
@@ -87,7 +88,8 @@ Rules:
     for (const m of MODELS) {
       try {
         const model = aiMod.getGenerativeModel(ai, { model: m, generationConfig: { responseMimeType: 'application/json', temperature: 0 } });
-        const r = await model.generateContent([PROMPT, { inlineData: { data: b64, mimeType: mime } }]);
+        const r = await Promise.race([model.generateContent([PROMPT, { inlineData: { data: b64, mimeType: mime } }]),
+          new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 60000))]);
         const t = r.response.text().replace(/^```(json)?|```$/g, '').trim();
         return JSON.parse(t);
       } catch (e) {

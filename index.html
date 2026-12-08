@@ -835,7 +835,9 @@ async function startScan(file){
     rc={s:supKnown||sup,d:/^\d{4}-\d{2}-\d{2}$/.test(r&&r.data||'')&&r.data<=today()?r.data:today(),
       rows:items.map(x=>{const q=+x.quantitat,pu=+x.preu_unitari,pt=+x.preu_total;
         const p=isFinite(pu)&&pu>0?pu:(isFinite(q)&&q>1&&Number.isInteger(q)&&isFinite(pt)?pt/q:pt);
-        return{o:String(x.original||x.nom||'').trim(),n:guessIng(x),p:Math.round(p*100)/100,ck:true}})};
+        const o=String(x.original||x.nom||'').split('\n')[0].replace(/^\s*\d+([.,]\d+)?\s*(x\s*)?/i,'').replace(/\s+-?\d+[.,]\d{2}\s*€?\s*$/,'').trim();
+        const nm=String(x.nom||'').trim();x.nom=nm.charAt(0).toUpperCase()+nm.slice(1);x.original=o;
+        return{o,n:guessIng(x),p:Math.round(p*100)/100,ck:true}})};
     if(!rc.rows.length){rc={err:"No he trobat cap producte en aquesta foto. Prova-ho amb una foto més nítida i ben il·luminada del tiquet sencer."}}
   }catch(e){
     const m=String(e&&(e.code||'')+' '+(e.message||e));
