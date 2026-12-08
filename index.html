@@ -207,8 +207,13 @@ nav em{position:absolute;top:2px;left:calc(50% + 5px);background:var(--t);color:
 .crow{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--line)}
 .crow>span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crow small{color:var(--mute);font-size:12px;margin-left:6px}
-.crow .cpk{position:relative;width:32px;height:32px;border-radius:50%;box-shadow:0 0 0 1.5px var(--line),inset 0 0 0 2px var(--bg);flex:none;overflow:hidden}
-.crow .cpk input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;padding:0;border:0;cursor:pointer}
+.crow .cpk{position:relative;width:32px;height:32px;border-radius:50%;border:0;padding:0;box-shadow:0 0 0 1.5px var(--line),inset 0 0 0 2px var(--bg);flex:none}
+.crow .cpk[aria-expanded=true]{box-shadow:0 0 0 2.5px var(--ink),inset 0 0 0 2px var(--bg)}
+.cpal{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:8px;padding:6px 2px 12px}
+.cpal button,.cpal .cu{width:34px;height:34px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1.5px var(--line);padding:0;justify-self:center}
+.cpal button.on{box-shadow:0 0 0 2.5px var(--ink)}
+.cpal .cu{position:relative;overflow:hidden;background:conic-gradient(#e2492f,#f2b632,#1f8a4c,#2f6fd6,#8a4fd1,#e2492f)}
+.cpal .cu input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;padding:0;border:0;cursor:pointer}
 .crow .crs{background:none;border:0;color:var(--mute);font-size:16px;width:30px;height:32px}
 #pas{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
 #pas[hidden]{display:none}
@@ -1155,9 +1160,15 @@ const shareUrl=()=>location.origin+location.pathname+'#casa='+(window.__casa||''
 function openOpts(){rOpts();$('#calon').checked=calOn();$('#shl').textContent=shareUrl();opts.hidden=false;$('#optx').focus()}
 function closeOpts(){opts.hidden=true}
 const colw=$('#colw');
+let cxOpen=null;
+const CXPAL=[['#1f5b3a','Verd bosc'],['#1f8a4c','Verd fulla'],['#6a9a3a','Oliva'],['#9bb04a','Pistatxo'],['#139a9a','Turquesa'],['#0f7c9c','Blau petroli'],
+ ['#2f6fd6','Blau'],['#4a5fb8','Anyil'],['#8a4fd1','Lila'],['#6b3fa0','Morat'],['#a8588f','Pruna'],['#c4517d','Rosa'],
+ ['#d1457f','Fúcsia'],['#d97a7a','Rosa empolvat'],['#e2492f','Tomàquet'],['#b0303f','Granat'],['#d0631d','Carbassa'],['#e08a2c','Albercoc'],
+ ['#f2b632','Mel'],['#c9a227','Mostassa'],['#a0785a','Avellana'],['#7a5a3a','Cafè'],['#8a978f','Sàlvia'],['#5c6b62','Pissarra'],['#3a3f47','Carbó']];
 function rColw(){
   const row=(g,k,name,def,note)=>{const v=cx(g,k),c=v||def;
-    return`<div class="crow"><span>${e(name)}${!v&&note?`<small>${e(note)}</small>`:''}</span>${v?`<button class="crs" data-cxr="${g}|${e(k)}" aria-label="Torna al color per defecte de ${e(name)}">↺</button>`:''}<span class="cpk" style="background:${!v&&!/^#/.test(def)?'conic-gradient(#e2492f,#f2b632,#1f8a4c,#2f6fd6,#8a4fd1,#e2492f)':c}"><input type="color" data-cx="${g}|${e(k)}" value="${/^#/.test(c)?c:'#1f8a4c'}" aria-label="Color de ${e(name)}"></span></div>`};
+    return`<div class="crow"><span>${e(name)}${!v&&note?`<small>${e(note)}</small>`:''}</span>${v?`<button class="crs" data-cxr="${g}|${e(k)}" aria-label="Torna al color per defecte de ${e(name)}">↺</button>`:''}<button class="cpk" data-cxo="${g}|${e(k)}" aria-expanded="${cxOpen===g+'|'+k}" style="background:${!v&&!/^#/.test(def)?'conic-gradient(#e2492f,#f2b632,#1f8a4c,#2f6fd6,#8a4fd1,#e2492f)':c}" aria-label="Canvia el color de ${e(name)}"></button></div>`+
+    (cxOpen===g+'|'+k?`<div class="cpal">${CXPAL.map(([x,n])=>`<button data-cxs="${g}|${e(k)}" data-c="${x}" class="${x===v?'on':''}" style="background:${x}" title="${n}" aria-label="${n}"></button>`).join('')}<span class="cu" title="Un altre color"><input type="color" data-cx="${g}|${e(k)}" value="${/^#/.test(c)?c:'#1f8a4c'}" aria-label="Un altre color"></span></div>`:'')};
   let h='';
   if(calOn())h+=`<h3>Calendari</h3>`+[['-1','La setmana passada'],['0','Aquesta setmana'],['1','La setmana que ve'],['2',"D'aquí a 2 setmanes"]].map(([k,n])=>row('wk',k,n,WKDEF[k])).join('')+row('av','av','Avui','#f2b632');
   const bare=(g,f)=>{const o=CX[g];CX[g]={};const c=f();CX[g]=o;return c};
@@ -1169,10 +1180,12 @@ function rColw(){
 function applyAv(){const v=cx('av','av');document.documentElement.style[v?'setProperty':'removeProperty']('--av',v||'')}
 applyAv();
 colw.addEventListener('input',ev=>{const i=ev.target.closest('[data-cx]');if(!i)return;const[g,k]=i.dataset.cx.split('|');setCx(g,k,i.value);
-  i.parentElement.style.background=i.value;applyAv();clearTimeout(colw._t);colw._t=setTimeout(()=>render(),60)});
-colw.addEventListener('change',ev=>{if(ev.target.closest('[data-cx]'))rColw()});
+  const pk=colw.querySelector(`[data-cxo="${i.dataset.cx}"]`);if(pk)pk.style.background=i.value;applyAv();clearTimeout(colw._t);colw._t=setTimeout(()=>render(),60)});
+colw.addEventListener('change',ev=>{if(ev.target.closest('[data-cx]')){cxOpen=null;rColw()}});
 colw.addEventListener('click',ev=>{
   if(ev.target===colw||ev.target.closest('#colwx')){colw.hidden=true;return}
+  const o=ev.target.closest('[data-cxo]');if(o){cxOpen=cxOpen===o.dataset.cxo?null:o.dataset.cxo;rColw();return}
+  const sw=ev.target.closest('[data-cxs]');if(sw){const[g,k]=sw.dataset.cxs.split('|');setCx(g,k,sw.dataset.c);cxOpen=null;applyAv();rColw();render();return}
   const r=ev.target.closest('[data-cxr]');if(r){const[g,k]=r.dataset.cxr.split('|');setCx(g,k,null);applyAv();rColw();render();return}
   if(ev.target.closest('#colwr')){CX={};try{localStorage.removeItem('colors-propis')}catch(_){}applyAv();rColw();render();toast('Colors per defecte')}
 });
@@ -1197,7 +1210,7 @@ opts.addEventListener('click',ev=>{
     else if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast("Enllaç copiat")).catch(()=>toast("Copia l'enllaç de sota"));
     return}
   if(ev.target.closest('#reset')){S.tema={};applyTema();rOpts();savePref()}
-  if(ev.target.closest('#colsb')){rColw();colw.hidden=false;$('#colwx').focus();return}
+  if(ev.target.closest('#colsb')){cxOpen=null;rColw();colw.hidden=false;$('#colwx').focus();return}
 });
 opts.addEventListener('change',ev=>{if(ev.target.id==='calon'){try{localStorage.setItem('calendari',ev.target.checked?'1':'0')}catch(_){}calScroll=true;render();toast(ev.target.checked?'Calendari activat a la pestanya Plats':'Calendari desactivat')}});
 opts.addEventListener('input',ev=>{const k=ev.target.dataset.cu;if(k)setTema(k,ev.target.value)});
