@@ -77,6 +77,9 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
 @media(max-width:340px){.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add .btn{grid-column:1/-1}}
 .shop{margin-bottom:10px;border-radius:14px;background:var(--card);overflow:hidden}
 .shop h2{font-size:15px;display:flex;align-items:center;gap:8px;padding:8px 14px 6px}
+.shop.sup{background:color-mix(in srgb,var(--c) 11%,var(--bg))}
+.shop.sup h2{color:color-mix(in srgb,var(--c) 72%,var(--ink))}
+.shop.sup>*+*{border-color:color-mix(in srgb,var(--c) 18%,transparent)}
 .shop h2 i{width:10px;height:10px;border-radius:50%;flex:none}
 .shop h2 span{margin-left:auto;font:500 12px "DM Sans",sans-serif;color:var(--mute);white-space:nowrap}
 .it{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:6px 14px;min-height:42px;transition:opacity .25s,transform .25s}
@@ -217,9 +220,9 @@ body.dragging{touch-action:none}
 .grp{display:block}
 .add2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .add2 .btn{grid-column:auto}
-.dico{width:28px;height:28px;fill:none;stroke:var(--g2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.dish .dico{width:26px;height:26px}
-.rec .dico{width:26px;height:26px}
+.dico{width:32px;height:32px;padding:4px;box-sizing:border-box;border-radius:50%;background:color-mix(in srgb,var(--k,var(--g2)) 17%,var(--bg));overflow:visible;fill:none;stroke:color-mix(in srgb,var(--k,var(--g2)) 80%,var(--ink));stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dish .dico{width:32px;height:32px}
+.rec .dico{width:32px;height:32px}
 #isel{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
 #isel[hidden]{display:none}
 #iseltt{display:flex;align-items:center;gap:8px}
@@ -269,7 +272,7 @@ body.dragging{touch-action:none}
 .cchip.sel{border-color:var(--g2)}
 .cchip .cpl,.cchip.past{display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:4px 4px 4px 8px;min-height:38px;font-size:14px;font-weight:500}
 .cchip.past{padding-right:10px}
-.cchip .dico{width:22px;height:22px}
+.cchip .dico{width:26px;height:26px;padding:3px}
 .cchip .cdel{background:none;border:0;color:var(--mute);font-size:18px;width:32px;min-height:38px}
 .tgl{display:flex!important;align-items:flex-start;gap:12px;margin:18px 0 6px!important;cursor:pointer}
 .tgl input{position:absolute;opacity:0;width:1px;height:1px}
@@ -546,7 +549,9 @@ function iconOf(p){
   if(has(ing,['ous ','ou ','huevo']))return 'ou';
   return 'plat';
 }
-const ico=p=>`<svg class="dico" viewBox="0 0 24 24" aria-hidden="true">${ICO[iconOf(p)]}</svg>`;
+const CATPAL=['#d0631d','#1f8a4c','#2f6fd6','#8a4fd1','#d1457f','#139a9a','#b98a10','#b0303f'];
+const catCol=p=>{const k=norm(catOf(p))||iconOf(p);if(!k)return'var(--g2)';let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;return CATPAL[h%CATPAL.length]};
+const ico=p=>`<svg class="dico" style="--k:${catCol(p)}" viewBox="0 0 24 24" aria-hidden="true">${ICO[iconOf(p)]}</svg>`;
 
 let fcat=(()=>{try{return localStorage.getItem('filtre-cat')||''}catch(_){return''}})();
 function rPlatos(){
@@ -628,7 +633,7 @@ function rLista(){
     const rows=its.map(({i,sec})=>{const para=(i.p||[]).map(p=>names[p]).filter(Boolean),pr=lastPrice(i.n,i.s);if(pr!=null){tot+=pr;np++}
       const hd=sec!==last?`<div class="sec">${e(sec)}</div>`:'';last=sec;
       return hd+`<button class="it" data-i="${e(i.id)}"><span class="ck"></span><span><b>${e(i.n)}</b>${para.length?`<small>${e(para.join(' · '))}</small>`:''}${pr!=null?`<span class="pr"${para.length?'':' style="margin-left:auto"'}>${eur(pr)}</span>`:''}</span></button>`}).join('');
-    return`<div class="shop" style="--c:${c}"><h2><i style="background:${c}"></i>${e(G.s)}<span>${G.it.length}${np?` · ≈ ${eur(tot)}`:''}</span><button class="pasb" data-pas="${e(k)}" aria-label="Ordena els passadissos de ${e(G.s)}"><svg viewBox="0 0 24 24"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button></h2>${rows}</div>`}).join('')
+    return`<div class="shop sup" style="--c:${c}"><h2><i style="background:${c}"></i>${e(G.s)}<span>${G.it.length}${np?` · ≈ ${eur(tot)}`:''}</span><button class="pasb" data-pas="${e(k)}" aria-label="Ordena els passadissos de ${e(G.s)}"><svg viewBox="0 0 24 24"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button></h2>${rows}</div>`}).join('')
   :`<div class="empty"><b>La llista és buida</b>Tria plats a la pestanya Plats, toca un habitual o afegeix alguna cosa a dalt.</div>`;
   $('#ltools').style.display=groups.length?'':'none';
   if(pasKey!=null&&!$('#pas').hidden)rPas();
