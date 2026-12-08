@@ -256,8 +256,9 @@ body.dragging{touch-action:none}
 .cpi .nm{flex:1;min-width:0;display:flex;flex-direction:column}.cpi b{font-weight:500;font-size:15px}.cpi small{font-size:12px;color:var(--mute)}
 .cpi .ok,.cchip .ok{font-style:normal;color:var(--g2);font-weight:700;font-size:13px}.cpi .pl{font-style:normal;color:var(--mute);font-size:20px;width:20px;text-align:center}
 .cday{border-top:1px solid var(--line);padding:8px 2px}
-.cweek{background:color-mix(in srgb,var(--card) 55%,var(--bg));border:1px solid var(--line);border-radius:16px;padding:4px 12px 6px;margin-bottom:14px}
-.cweek.curw{border-color:color-mix(in srgb,var(--g2) 45%,var(--line))}
+.cweek{background:color-mix(in srgb,var(--wk,var(--card)) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--wk,var(--line)) 32%,var(--line));border-radius:16px;padding:4px 12px 6px;margin-bottom:14px}
+.cweek .cwh{color:color-mix(in srgb,var(--wk,var(--ink)) 72%,var(--ink))}
+.cweek .cday{border-top-color:color-mix(in srgb,var(--wk,var(--line)) 20%,var(--line))}
 .cwh{font-size:16px;display:flex;align-items:baseline;gap:8px;padding:8px 0 6px;margin:0}
 .cwh span{font:500 12px "DM Sans",sans-serif;color:var(--mute);margin-left:auto}
 .cweek.pastw .cwh{opacity:.7}
@@ -268,9 +269,9 @@ body.dragging{touch-action:none}
 .cday.today+.cday{border-top-color:transparent}
 .avui{display:inline-block;background:color-mix(in srgb,var(--m) 85%,#7a4a00);color:#fff;border-radius:7px;padding:1px 7px;font-size:12px;margin-right:2px;vertical-align:1px}
 .cday.today .cadd{color:color-mix(in srgb,var(--m) 45%,var(--ink))}
-.cday.we{background:color-mix(in srgb,#d0631d 10%,var(--bg));border-radius:12px;border-top-color:transparent;padding:8px 10px;margin:4px -6px}
+.cday.we{background:color-mix(in srgb,var(--wk,#d0631d) 18%,var(--bg));border-radius:12px;border-top-color:transparent;padding:8px 10px;margin:4px -6px}
 .cday.we+.cday{border-top-color:transparent}
-.cday.we .wd{color:color-mix(in srgb,#d0631d 70%,var(--ink))}
+.cday.we .wd{color:color-mix(in srgb,var(--wk,#d0631d) 72%,var(--ink))}
 .cday.past{opacity:.6}
 .cchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .cchip{display:inline-flex;align-items:center;background:color-mix(in srgb,var(--k,var(--g2)) 15%,var(--bg));color:color-mix(in srgb,var(--k,var(--g2)) 65%,var(--ink));border:1.5px solid transparent;border-radius:12px;overflow:hidden}
@@ -918,7 +919,7 @@ function rCal(){
       const wo=Math.round((a.getTime()-m0)/(7*864e5));
       const nm=wo===0?'Aquesta setmana':wo===1?'La setmana que ve':wo===-1?'La setmana passada':wo>1?`D'aquí a ${wo} setmanes`:`Fa ${-wo} setmanes`;
       const fmt=d=>d.toLocaleDateString('ca-ES',{day:'numeric',month:'short'});
-      h+=`<div class="cweek${wo<0?' pastw':''}${wo===0?' curw':''}"><h2 class="cwh">${nm}<span>${e(fmt(a))} – ${e(fmt(z))}</span></h2>`;
+      h+=`<div class="cweek${wo<0?' pastw':''}${wo===0?' curw':''}" style="--wk:${wo<0?'#8a978f':wo===0?'#1f8a4c':wo===1?'#2f6fd6':'#8a4fd1'}"><h2 class="cwh">${nm}<span>${e(fmt(a))} – ${e(fmt(z))}</span></h2>`;
     }
     const wd=dt.toLocaleDateString('ca-ES',{weekday:'long'}),dm=dt.toLocaleDateString('ca-ES',{day:'numeric',month:'short'});
     const rel=o===0?'Avui':o===1?'Demà':o===-1?'Ahir':'';
