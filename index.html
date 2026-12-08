@@ -243,6 +243,33 @@ body.dragging{touch-action:none}
 #prop{font:inherit;font-size:16px;width:100%;padding:8px 11px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);resize:vertical;min-height:80px}
 #prop:focus{border-color:var(--g2);outline:none}
 #propsend:disabled{opacity:.6}
+#calpick{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
+#calpick[hidden]{display:none}
+#calpick .sheet{max-height:85vh;display:flex;flex-direction:column}#cplist{overflow:auto;flex:1}
+.cpi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:6px 2px;min-height:46px}
+.cpi .nm{flex:1;min-width:0;display:flex;flex-direction:column}.cpi b{font-weight:500;font-size:15px}.cpi small{font-size:12px;color:var(--mute)}
+.cpi .ok,.cchip .ok{font-style:normal;color:var(--g2);font-weight:700;font-size:13px}.cpi .pl{font-style:normal;color:var(--mute);font-size:20px;width:20px;text-align:center}
+.cday{border-top:1px solid var(--line);padding:8px 2px}
+.cday.wk{border-top:2px solid var(--line)}
+.chd{display:flex;align-items:baseline;gap:8px;min-height:32px}.chd b{font-size:15px}.chd .wd{text-transform:capitalize}.chd small{color:var(--mute);font-size:12px}
+.chd .cadd{margin-left:auto}
+.cday.today{background:var(--soft);border-radius:12px;border-top-color:transparent;padding:8px 10px;margin:4px -8px}
+.cday.today+.cday{border-top-color:transparent}
+.cday.past{opacity:.6}
+.cchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.cchip{display:inline-flex;align-items:center;background:var(--card);border:1.5px solid transparent;border-radius:12px;overflow:hidden}
+.cchip.sel{border-color:var(--g2)}
+.cchip .cpl,.cchip.past{display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:4px 4px 4px 8px;min-height:38px;font-size:14px;font-weight:500}
+.cchip.past{padding-right:10px}
+.cchip .dico{width:22px;height:22px}
+.cchip .cdel{background:none;border:0;color:var(--mute);font-size:18px;width:32px;min-height:38px}
+.tgl{display:flex!important;align-items:flex-start;gap:12px;margin:18px 0 6px!important;cursor:pointer}
+.tgl input{position:absolute;opacity:0;width:1px;height:1px}
+.tgl .sw2{flex:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;transition:background .2s;margin-top:2px}
+.tgl .sw2::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.tgl input:checked+.sw2{background:var(--g2)}.tgl input:checked+.sw2::after{transform:translateX(18px)}
+.tgl input:focus-visible+.sw2{outline:3px solid var(--m);outline-offset:2px}
+.tgl b{display:block;font-size:14px}.tgl small{display:block;font-weight:400;color:var(--mute);font-size:12px;margin:2px 0 0!important}
 #sug{position:absolute;z-index:7;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);overflow:hidden}
 #sug button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);min-height:42px;padding:0 14px;font-size:15px}
 #sug button:first-child{border-top:0}
@@ -277,6 +304,7 @@ body.dragging{touch-action:none}
   <div class="sw" data-k="a"></div>
   <div class="pv"><span>Previsualització</span><span class="pv2">3</span></div>
   <button class="btn ghost" id="reset">Torna als colors originals</button>
+  <label class="tgl"><input type="checkbox" id="calon"><span class="sw2" aria-hidden="true"></span><span><b>Calendari de plats</b><small>A la pestanya Plats, mostra un calendari per planificar què cuinareu. Només canvia en aquest mòbil.</small></span></label>
   <label>Comparteix amb casa <small>qui tingui aquest enllaç veu i edita la llista</small></label>
   <div class="row"><button class="btn" id="share">Comparteix l'enllaç</button></div>
   <p class="note" id="shl" style="word-break:break-all;user-select:all"></p>
@@ -292,6 +320,12 @@ body.dragging{touch-action:none}
   <p class="note" id="propmsg" role="status">Només ho llegirà el creador de l'app.</p>
 </div></div>
 
+<div id="calpick" hidden><div class="sheet" role="dialog" aria-labelledby="cptt">
+  <div class="sh"><h2 id="cptt">Afegeix un plat</h2><button class="x" id="cpx" aria-label="Tanca">×</button></div>
+  <input id="cpq" class="srch" type="search" placeholder="Cerca un plat…" aria-label="Cerca un plat" autocomplete="off" style="margin-top:8px">
+  <div id="cplist"></div>
+  <button class="btn" id="cpok" style="width:100%;margin-top:12px">Fet</button>
+</div></div>
 <div id="isel" hidden><div class="sheet" role="dialog" aria-labelledby="iseltt">
   <div class="sh"><h2 id="iseltt">Plat</h2><button class="x" id="iselx" aria-label="Tanca">×</button></div>
   <a id="isellink" class="lnk" target="_blank" rel="noopener noreferrer" hidden>Veure la recepta ↗</a>
@@ -393,7 +427,8 @@ const TT={platos:'Plats',habs:'Habituals',lista:'Llista de la compra',recetas:'R
 function render(){
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
-  $('#ttl').textContent=TT[view];
+  $('#ttl').textContent=view==='platos'&&calOn()?'Calendari':TT[view];
+  $('#qp').hidden=calOn();
   const n=S.lista.length;$('#badge').hidden=!n;$('#badge').textContent=n;
   ({platos:rPlatos,habs:rHabs,lista:rLista,recetas:rRecetas,preus:rPreus})[view]();
   if(typeof syncNav==='function')syncNav();
@@ -486,6 +521,7 @@ const ico=p=>`<svg class="dico" viewBox="0 0 24 24" aria-hidden="true">${ICO[ico
 
 let fcat=(()=>{try{return localStorage.getItem('filtre-cat')||''}catch(_){return''}})();
 function rPlatos(){
+  if(calOn())return rCal();
   const sel=selected(),q=qOf('#qp'),DI=q?'':' data-drag="it"';
   if(!S.platos.length){$('#platos').innerHTML=`<div class="empty"><b>Encara no tens plats</b>Crea'ls a la pestanya Receptes.<br><br><button class="btn" data-go="recetas">Crea el meu primer plat</button></div>`;return}
   const cs=cats(),hasSense=S.platos.some(p=>!catOf(p));
@@ -622,9 +658,13 @@ function rPreus(){
 
 /* ---------- esdeveniments ---------- */
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('button');if(!t||t.closest('#opts')||t.closest('#sug')||t.closest('#pas')||t.closest('#isel')||t.id==='optb')return;
+  const t=ev.target.closest('button');if(!t||t.closest('#calpick')||t.closest('#opts')||t.closest('#sug')||t.closest('#pas')||t.closest('#isel')||t.id==='optb')return;
+  if(t.dataset.cadd){cpDay=t.dataset.cadd;$('#cpq').value='';rCalPick();$('#calpick').hidden=false;return}
+  if(t.dataset.cdel){const[k,i]=t.dataset.cdel.split('|'),arr=[...dayPl(k)],pid=arr[+i],p=S.platos.find(x=>x.id===pid);
+    snap(`Tret de ${dDate(k).toLocaleDateString('ca-ES',{weekday:'long'})}: ${p?p.nombre:''}`,'app');arr.splice(+i,1);
+    if(arr.length)put('app',{id:'d-'+k,p:arr});else del('app','d-'+k);render();return}
   if(t.dataset.fold!=null){const k=t.dataset.fold;folds.has(k)?folds.delete(k):folds.add(k);try{localStorage.setItem('plegats',JSON.stringify([...folds]))}catch(_){}render();return}
-  if(t.dataset.v){view=t.dataset.v;editing=null;render();scrollTo(0,0);return}
+  if(t.dataset.v){view=t.dataset.v;editing=null;if(view==='platos')calScroll=true;render();if(!(view==='platos'&&calOn()))scrollTo(0,0);return}
   if(t.dataset.go){view=t.dataset.go;render();if(view==='recetas')$('#nuevo').click();return}
   if(t.dataset.fc!=null){fcat=t.dataset.fc;try{localStorage.setItem('filtre-cat',fcat)}catch(_){}rPlatos();return}
   if(t.id==='habed'){habEdit=!habEdit;rHabs();return}
@@ -719,7 +759,7 @@ function exitEditor(){
 
 /* ---------- botó «enrere» del mòbil: tanca la finestra oberta o surt de l'editor ---------- */
 let navGuard=false,navSkip=0;
-function anyLayer(){return!!editing||!$('#isel').hidden||!$('#pas').hidden||!$('#opts').hidden}
+function anyLayer(){return!!editing||!$('#calpick').hidden||!$('#isel').hidden||!$('#pas').hidden||!$('#opts').hidden}
 function syncNav(){
   const want=anyLayer();
   if(want&&!navGuard){history.pushState({g:1},'',location.href);navGuard=true}
@@ -729,12 +769,55 @@ addEventListener('popstate',()=>{
   if(navSkip){navSkip--;return}
   navGuard=false;
   if(!$('#isel').hidden){$('#isel').hidden=true;isel=null}
+  else if(!$('#calpick').hidden){$('#calpick').hidden=true;cpDay=null;render()}
   else if(!$('#pas').hidden)$('#pas').hidden=true;
   else if(!$('#opts').hidden)$('#opts').hidden=true;
   else if(editing)exitEditor();
   syncNav();
 });
 new MutationObserver(()=>syncNav()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
+
+/* ---------- calendari de plats (opcional, per mòbil) ---------- */
+const calOn=()=>{try{return localStorage.getItem('calendari')==='1'}catch(_){return false}};
+const dKey=off=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+off);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const dDate=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)};
+const dayOff=k=>Math.round((dDate(k)-dDate(dKey(0)))/864e5);
+const dayPl=k=>{const d=appDoc('d-'+k);return d&&Array.isArray(d.p)?d.p:[]};
+let cpDay=null,calScroll=true,calPruned=false;
+function lastMade(pid){for(let o=-1;o>=-21;o--)if(dayPl(dKey(o)).includes(pid))return -o;return null}
+function rCal(){
+  if(!calPruned){calPruned=true;const lim=dKey(-21);S.app.filter(d=>d.id.startsWith('d-')&&d.id.slice(2)<lim).forEach(d=>del('app',d.id))}
+  const sel=selected(),byId=Object.fromEntries(S.platos.map(p=>[p.id,p]));
+  let h='';
+  for(let o=-7;o<=14;o++){
+    const k=dKey(o),past=o<0,ids=dayPl(k),dt=dDate(k);
+    const wd=dt.toLocaleDateString('ca-ES',{weekday:'long'}),dm=dt.toLocaleDateString('ca-ES',{day:'numeric',month:'short'});
+    const rel=o===0?'Avui':o===1?'Demà':o===-1?'Ahir':'';
+    const chips=ids.map((pid,i)=>{const p=byId[pid];if(!p)return'';const on=sel.has(pid);
+      return past?`<span class="cchip past">${ico(p)}<span>${e(p.nombre||'Sense nom')}</span></span>`
+        :`<span class="cchip${on?' sel':''}"><button class="cpl" data-p="${e(pid)}" aria-label="${e(p.nombre)}: tria ingredients">${ico(p)}<span>${e(p.nombre||'Sense nom')}</span>${on?'<i class="ok">✓</i>':''}</button><button class="cdel" data-cdel="${k}|${i}" aria-label="Treu ${e(p.nombre)} d'aquest dia">×</button></span>`}).join('');
+    h+=`<section class="cday${past?' past':''}${o===0?' today':''}${o>=0&&dt.getDay()===1&&o>0?' wk':''}" data-day="${k}"><div class="chd"><b>${rel?`${rel} · `:''}<span class="wd">${e(wd)}</span></b><small>${e(dm)}</small>${past?'':`<button class="lnk cadd" data-cadd="${k}">+ Afegeix plat</button>`}</div>${chips?`<div class="cchips">${chips}</div>`:(past?'':'')}</section>`;
+  }
+  h+=`<p class="note">Toca un plat d'un dia per triar-ne els ingredients per a la llista. La setmana passada només es pot consultar.</p>`;
+  $('#platos').innerHTML=S.platos.length?h:`<div class="empty"><b>Encara no tens plats</b>Crea'ls a la pestanya Receptes i després els podràs posar al calendari.</div>`;
+  if(calScroll){calScroll=false;requestAnimationFrame(()=>{const t=$('#platos .cday.today');if(t)t.scrollIntoView({block:'center'})})}
+}
+function rCalPick(){
+  const k=cpDay;if(!k)return;const dt=dDate(k),o=dayOff(k);
+  $('#cptt').textContent='Afegeix a '+(o===0?'avui':o===1?'demà':dt.toLocaleDateString('ca-ES',{weekday:'long',day:'numeric',month:'short'}));
+  const q=deacc($('#cpq').value),cur=dayPl(k);
+  const L=grups(S.platos.filter(p=>matchQ(p,q)));
+  $('#cplist').innerHTML=L.length?L.map(G=>`${cats().length?`<h2 class="cath">${e(G.c)}</h2>`:''}${G.it.map(p=>{const n=cur.filter(x=>x===p.id).length,lm=lastMade(p.id);
+    return`<button class="cpi" data-cpadd="${e(p.id)}">${ico(p)}<span class="nm"><b>${e(p.nombre||'Sense nom')}</b><small>${lm?`fet fa ${lm} ${lm===1?'dia':'dies'}`:''}</small></span>${n?`<i class="ok">${n>1?n+'× ':''}✓</i>`:'<i class="pl">+</i>'}</button>`}).join('')}`).join(''):`<p class="note">Cap plat coincideix.</p>`;
+}
+const cpEl=$('#calpick');
+cpEl.addEventListener('click',ev=>{
+  if(ev.target===cpEl||ev.target.closest('#cpx')||ev.target.closest('#cpok')){cpEl.hidden=true;cpDay=null;render();return}
+  const b=ev.target.closest('[data-cpadd]');if(!b||!cpDay)return;
+  const pid=b.dataset.cpadd,p=S.platos.find(x=>x.id===pid);
+  put('app',{id:'d-'+cpDay,p:[...dayPl(cpDay),pid]});toast(`Afegit: ${p?p.nombre:''}`);rCalPick();
+});
+$('#cpq').addEventListener('input',()=>rCalPick());
 
 /* ---------- triar ingredients en tocar un plat ---------- */
 let isel=null;
@@ -862,7 +945,7 @@ function marks(){document.querySelectorAll('[data-sw]').forEach(b=>b.classList.t
 function setTema(k,c){if(!okc(c))return;S.tema={...(S.tema||{}),[k]:c.toLowerCase()};applyTema();marks();savePref()}
 const opts=$('#opts');
 const shareUrl=()=>location.origin+location.pathname+'#casa='+(window.__casa||'');
-function openOpts(){rOpts();$('#shl').textContent=shareUrl();opts.hidden=false;$('#optx').focus()}
+function openOpts(){rOpts();$('#calon').checked=calOn();$('#shl').textContent=shareUrl();opts.hidden=false;$('#optx').focus()}
 function closeOpts(){opts.hidden=true}
 opts.addEventListener('click',ev=>{
   if(ev.target===opts||ev.target.closest('#optx'))return closeOpts();
@@ -886,6 +969,7 @@ opts.addEventListener('click',ev=>{
     return}
   if(ev.target.closest('#reset')){S.tema={};applyTema();rOpts();savePref()}
 });
+opts.addEventListener('change',ev=>{if(ev.target.id==='calon'){try{localStorage.setItem('calendari',ev.target.checked?'1':'0')}catch(_){}calScroll=true;render();toast(ev.target.checked?'Calendari activat a la pestanya Plats':'Calendari desactivat')}});
 opts.addEventListener('input',ev=>{const k=ev.target.dataset.cu;if(k)setTema(k,ev.target.value)});
 $('#optb').addEventListener('click',openOpts);
 
@@ -910,7 +994,7 @@ sug.addEventListener('click',ev=>{
 });
 document.addEventListener('input',ev=>{if(ev.target.dataset&&ev.target.dataset.ac)acShow(ev.target)});
 document.addEventListener('focusout',ev=>{if(ev.target===acIn)acHide()});
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){acHide();if(!opts.hidden)closeOpts();if(!pas.hidden)pas.hidden=true;if(!iselEl.hidden){iselEl.hidden=true;isel=null}}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){acHide();if(!cpEl.hidden){cpEl.hidden=true;cpDay=null;render()}if(!opts.hidden)closeOpts();if(!pas.hidden)pas.hidden=true;if(!iselEl.hidden){iselEl.hidden=true;isel=null}}});
 addEventListener('scroll',()=>{if(acIn&&document.activeElement!==acIn)acHide()},{passive:true});
 addEventListener('resize',()=>{if(acIn)acShow(acIn)});
 
