@@ -1,8 +1,8 @@
 // Connecta l'app amb Firebase (Firestore). No cal tocar res d'aquest fitxer.
 import { firebaseConfig } from './firebase-config.js';
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js';
 import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager,
-  doc, collection, setDoc, deleteDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+  doc, collection, setDoc, deleteDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.12.0/firebase-firestore.js';
 
 // Clau de la casa: ve a l'enllaç (#casa=...) o es crea la primera vegada.
 const fromHash = (location.hash.match(/casa=([A-Za-z0-9_-]{20,})/) || [])[1];
@@ -58,6 +58,44 @@ try {
       setDoc(doc(fs, 'propostes', id), data),
       new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))
     ]);
+  };
+  // Lectura de tiquets amb Gemini (Firebase AI Logic), protegida amb App Check. Només es carrega quan es fa servir.
+  const SDK = 'https://www.gstatic.com/firebasejs/12.12.0/';
+  const RECAPTCHA_KEY = '6Lc9kUIuAAAAAJMv1r5rk6kE9byySyJbyhdNn6pz';
+  const MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  const PROMPT = `You read photos of Spanish/Catalan supermarket receipts. Return ONLY JSON with this shape:
+{"super": string|null, "data": "YYYY-MM-DD"|null, "items": [{"original": string, "nom": string, "quantitat": number|null, "preu_unitari": number|null, "preu_total": number}]}
+Rules:
+- "super": the shop/chain name as people say it (e.g. "Mercadona", "Lidl", "Bonpreu", "Condis", "Caprabo", "Carrefour"), or null.
+- "data": purchase date, or null if not readable.
+- One item per purchased product line. Skip totals, subtotals, taxes (IVA), payment, change, bags only if they are not products, loyalty points and headers.
+- "original": the product text exactly as printed.
+- "nom": a short, generic product name in Catalan, capitalised, without brand or size (e.g. "LECHE ENTERA HACENDADO 1L" -> "Llet", "PAPEL HIGIENICO 12R" -> "Paper higiènic").
+- "quantitat": number of units (or kilos for weighed products) if shown, else null.
+- "preu_unitari": price per unit (or per kilo) in euros if shown or computable, else null.
+- "preu_total": amount paid for that line in euros, after any discount printed right under it.
+- Use dot as decimal separator. If the image is not a receipt, return {"super":null,"data":null,"items":[]}.`;
+  let appCheckReady = false;
+  window.__scanReceipt = async (b64, mime) => {
+    const [ac, aiMod] = await Promise.all([import(SDK + 'firebase-app-check.js'), import(SDK + 'firebase-ai.js')]);
+    if (!appCheckReady) {
+      ac.initializeAppCheck(app, { provider: new ac.ReCaptchaEnterpriseProvider(RECAPTCHA_KEY), isTokenAutoRefreshEnabled: true });
+      appCheckReady = true;
+    }
+    const ai = aiMod.getAI(app, { backend: new aiMod.GoogleAIBackend() });
+    let last;
+    for (const m of MODELS) {
+      try {
+        const model = aiMod.getGenerativeModel(ai, { model: m, generationConfig: { responseMimeType: 'application/json', temperature: 0 } });
+        const r = await model.generateContent([PROMPT, { inlineData: { data: b64, mimeType: mime } }]);
+        const t = r.response.text().replace(/^```(json)?|```$/g, '').trim();
+        return JSON.parse(t);
+      } catch (e) {
+        last = e;
+        if (!/not.?found|404|not supported|unsupported|is not available/i.test(String(e && e.message || e))) break;
+      }
+    }
+    throw last;
   };
   window.__setDb({
     // Les escriptures queden guardades al mòbil i s'envien quan hi ha connexió.

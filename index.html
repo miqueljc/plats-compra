@@ -166,6 +166,7 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
     <input id="pp" placeholder="Preu €" aria-label="Preu en euros" inputmode="decimal">
     <button class="btn">Desa</button>
   </form>
+  <div class="scanrow"><label class="btn ghost" id="scanbtn"><input type="file" id="scanin" accept="image/*" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Escaneja un tiquet</label><span class="note" id="scannote"></span></div>
   <div id="preus"></div>
 </div></section>
 </main>
@@ -250,10 +251,15 @@ body.dragging{touch-action:none}
 .cpi .nm{flex:1;min-width:0;display:flex;flex-direction:column}.cpi b{font-weight:500;font-size:15px}.cpi small{font-size:12px;color:var(--mute)}
 .cpi .ok,.cchip .ok{font-style:normal;color:var(--g2);font-weight:700;font-size:13px}.cpi .pl{font-style:normal;color:var(--mute);font-size:20px;width:20px;text-align:center}
 .cday{border-top:1px solid var(--line);padding:8px 2px}
-.cday.wk{border-top:2px solid var(--line)}
+.cweek{background:color-mix(in srgb,var(--card) 55%,var(--bg));border:1px solid var(--line);border-radius:16px;padding:4px 12px 6px;margin-bottom:14px}
+.cweek.curw{border-color:color-mix(in srgb,var(--g2) 45%,var(--line))}
+.cwh{font-size:16px;display:flex;align-items:baseline;gap:8px;padding:8px 0 6px;margin:0}
+.cwh span{font:500 12px "DM Sans",sans-serif;color:var(--mute);margin-left:auto}
+.cweek.pastw .cwh{opacity:.7}
+.cweek .cday:first-of-type{border-top:0}
 .chd{display:flex;align-items:baseline;gap:8px;min-height:32px}.chd b{font-size:15px}.chd .wd{text-transform:capitalize}.chd small{color:var(--mute);font-size:12px}
 .chd .cadd{margin-left:auto}
-.cday.today{background:var(--soft);border-radius:12px;border-top-color:transparent;padding:8px 10px;margin:4px -8px}
+.cday.today{background:var(--soft);border-radius:12px;border-top-color:transparent;padding:8px 10px;margin:4px -6px}
 .cday.today+.cday{border-top-color:transparent}
 .cday.past{opacity:.6}
 .cchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
@@ -270,6 +276,23 @@ body.dragging{touch-action:none}
 .tgl input:checked+.sw2{background:var(--g2)}.tgl input:checked+.sw2::after{transform:translateX(18px)}
 .tgl input:focus-visible+.sw2{outline:3px solid var(--m);outline-offset:2px}
 .tgl b{display:block;font-size:14px}.tgl small{display:block;font-weight:400;color:var(--mute);font-size:12px;margin:2px 0 0!important}
+.scanrow{display:flex;align-items:center;gap:10px;margin:2px 0 12px;flex-wrap:wrap}
+#scanbtn{display:inline-flex;align-items:center;gap:8px;cursor:pointer}#scanbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.scanrow .note{margin:0;flex:1 1 200px}
+#rcpt{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
+#rcpt[hidden]{display:none}#rcpt .sheet{max-height:90vh;display:flex;flex-direction:column}#rcbody{overflow:auto}
+.rcload{display:flex;align-items:center;gap:12px;padding:28px 4px;color:var(--mute)}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--g2);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.rchead{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:6px;margin-top:8px}
+.rcr{display:grid;grid-template-columns:30px minmax(0,1fr) 78px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.rcr.off .rcm,.rcr.off .rcp{opacity:.45}
+.rcm small{display:block;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcp{text-align:right}
+.rck{display:grid!important;place-items:center;margin:0!important;cursor:pointer}.rck input{position:absolute;opacity:0;width:1px;height:1px}
+.rck .bx{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:grid;place-items:center}
+.rck input:checked+.bx{background:var(--g2);border-color:var(--g2)}
+.rck input:checked+.bx::after{content:"";width:10px;height:6px;border:2.5px solid var(--bg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+#rcsave:disabled{opacity:.5}
 #sug{position:absolute;z-index:7;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);overflow:hidden}
 #sug button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);min-height:42px;padding:0 14px;font-size:15px}
 #sug button:first-child{border-top:0}
@@ -320,6 +343,10 @@ body.dragging{touch-action:none}
   <p class="note" id="propmsg" role="status">Només ho llegirà el creador de l'app.</p>
 </div></div>
 
+<div id="rcpt" hidden><div class="sheet" role="dialog" aria-labelledby="rctt">
+  <div class="sh"><h2 id="rctt">Preus del tiquet</h2><button class="x" id="rcx" aria-label="Tanca">×</button></div>
+  <div id="rcbody"></div>
+</div></div>
 <div id="calpick" hidden><div class="sheet" role="dialog" aria-labelledby="cptt">
   <div class="sh"><h2 id="cptt">Afegeix un plat</h2><button class="x" id="cpx" aria-label="Tanca">×</button></div>
   <input id="cpq" class="srch" type="search" placeholder="Cerca un plat…" aria-label="Cerca un plat" autocomplete="off" style="margin-top:8px">
@@ -658,7 +685,7 @@ function rPreus(){
 
 /* ---------- esdeveniments ---------- */
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('button');if(!t||t.closest('#calpick')||t.closest('#opts')||t.closest('#sug')||t.closest('#pas')||t.closest('#isel')||t.id==='optb')return;
+  const t=ev.target.closest('button');if(!t||t.closest('#rcpt')||t.closest('#calpick')||t.closest('#opts')||t.closest('#sug')||t.closest('#pas')||t.closest('#isel')||t.id==='optb')return;
   if(t.dataset.cadd){cpDay=t.dataset.cadd;$('#cpq').value='';rCalPick();$('#calpick').hidden=false;return}
   if(t.dataset.cdel){const[k,i]=t.dataset.cdel.split('|'),arr=[...dayPl(k)],pid=arr[+i],p=S.platos.find(x=>x.id===pid);
     snap(`Tret de ${dDate(k).toLocaleDateString('ca-ES',{weekday:'long'})}: ${p?p.nombre:''}`,'app');arr.splice(+i,1);
@@ -759,7 +786,7 @@ function exitEditor(){
 
 /* ---------- botó «enrere» del mòbil: tanca la finestra oberta o surt de l'editor ---------- */
 let navGuard=false,navSkip=0;
-function anyLayer(){return!!editing||!$('#calpick').hidden||!$('#isel').hidden||!$('#pas').hidden||!$('#opts').hidden}
+function anyLayer(){return!!editing||!$('#rcpt').hidden||!$('#calpick').hidden||!$('#isel').hidden||!$('#pas').hidden||!$('#opts').hidden}
 function syncNav(){
   const want=anyLayer();
   if(want&&!navGuard){history.pushState({g:1},'',location.href);navGuard=true}
@@ -768,7 +795,8 @@ function syncNav(){
 addEventListener('popstate',()=>{
   if(navSkip){navSkip--;return}
   navGuard=false;
-  if(!$('#isel').hidden){$('#isel').hidden=true;isel=null}
+  if(!$('#rcpt').hidden){$('#rcpt').hidden=true;rc=null}
+  else if(!$('#isel').hidden){$('#isel').hidden=true;isel=null}
   else if(!$('#calpick').hidden){$('#calpick').hidden=true;cpDay=null;render()}
   else if(!$('#pas').hidden)$('#pas').hidden=true;
   else if(!$('#opts').hidden)$('#opts').hidden=true;
@@ -776,6 +804,77 @@ addEventListener('popstate',()=>{
   syncNav();
 });
 new MutationObserver(()=>syncNav()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
+
+/* ---------- escanejar tiquets amb IA ---------- */
+const SCAN_SOFT=3;
+const scanCount=()=>{try{const o=JSON.parse(localStorage.getItem('tiquets-avui')||'{}');return o.d===today()?o.n:0}catch(_){return 0}};
+const scanBump=()=>{try{localStorage.setItem('tiquets-avui',JSON.stringify({d:today(),n:scanCount()+1}))}catch(_){}};
+function scanNote(){const n=scanCount();$('#scannote').textContent=n>=SCAN_SOFT?`Avui ja n'has escanejat ${n}. Si us plau, fes-ne servir pocs: el límit gratuït és compartit.`:"Fes-ho servir amb moderació: el servei d'IA gratuït té un límit diari compartit per tothom."}
+let rc=null;
+const mapDoc=o=>appDoc('m-'+enc(norm(o).slice(0,300)));
+function guessIng(it){
+  const m=mapDoc(it.original);if(m&&m.n)return m.n;
+  const k=known(),c=norm(it.nom);if(c&&k.has(c))return k.get(c).n.trim();
+  const hit=allIngs().find(n=>norm(n)===c);return hit||String(it.nom||it.original||'').trim();
+}
+async function shrink(file){
+  const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)});
+  const M=1600,s=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight));
+  const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);
+  return c.toDataURL('image/jpeg',.82).split(',')[1];
+}
+async function startScan(file){
+  if(!window.__scanReceipt){toast("Ara mateix no es pot escanejar. Torna-ho a provar més tard.");return}
+  rc={loading:true};rRc();$('#rcpt').hidden=false;
+  try{
+    const b64=await shrink(file);scanBump();scanNote();
+    const r=await window.__scanReceipt(b64,'image/jpeg');
+    const items=(Array.isArray(r&&r.items)?r.items:[]).filter(x=>x&&isFinite(+x.preu_total||+x.preu_unitari));
+    let sup=String(r&&r.super||'').trim();if(sup&&sup===sup.toUpperCase())sup=sup.toLowerCase().replace(/(^|[\s-])\S/g,c=>c.toUpperCase());const supKnown=supers().find(s=>norm(s)===norm(sup));
+    rc={s:supKnown||sup,d:/^\d{4}-\d{2}-\d{2}$/.test(r&&r.data||'')&&r.data<=today()?r.data:today(),
+      rows:items.map(x=>{const q=+x.quantitat,pu=+x.preu_unitari,pt=+x.preu_total;
+        const p=isFinite(pu)&&pu>0?pu:(isFinite(q)&&q>1&&Number.isInteger(q)&&isFinite(pt)?pt/q:pt);
+        return{o:String(x.original||x.nom||'').trim(),n:guessIng(x),p:Math.round(p*100)/100,ck:true}})};
+    if(!rc.rows.length){rc={err:"No he trobat cap producte en aquesta foto. Prova-ho amb una foto més nítida i ben il·luminada del tiquet sencer."}}
+  }catch(e){
+    const m=String(e&&(e.code||'')+' '+(e.message||e));
+    rc={err:/quota|exhaust|429|rate/i.test(m)?"S'ha arribat al límit d'ús gratuït d'avui. Torna-ho a provar demà o apunta els preus a mà.":/app.?check|attest|recaptcha|403|permission/i.test(m)?"No s'ha pogut verificar l'app. Torna-ho a provar d'aquí a una estona.":"No s'ha pogut llegir el tiquet. Comprova la connexió i torna-ho a provar."};
+    console.warn('tiquet',e);
+  }
+  rRc();
+}
+function rRc(){
+  const b=$('#rcbody');if(!rc)return;
+  if(rc.loading){b.innerHTML=`<div class="rcload"><span class="spin"></span>Llegint el tiquet…</div>`;return}
+  if(rc.err){b.innerHTML=`<p class="note" style="color:var(--t);font-size:14px">${e(rc.err)}</p><button class="btn" id="rcok2" style="width:100%">D'acord</button>`;return}
+  const n=rc.rows.filter(r=>r.ck).length;
+  b.innerHTML=`<div class="rchead"><input id="rcs" placeholder="Supermercat" aria-label="Supermercat" data-ac="s" value="${e(rc.s)}"><input id="rcd" type="date" aria-label="Data del tiquet" value="${e(rc.d)}" max="${today()}"></div>
+  <p class="note">Revisa els noms i els preus. Desmarca el que no vulguis desar. L'app recordarà com has anomenat cada producte.</p>
+  <div id="rcrows">${rc.rows.map((r,i)=>`<div class="rcr${r.ck?'':' off'}" data-i="${i}"><label class="rck"><input type="checkbox" data-rck="${i}"${r.ck?' checked':''}><span class="bx"></span></label><div class="rcm"><small>${e(r.o)}</small><input data-rn="${i}" value="${e(r.n)}" aria-label="Ingredient" data-ac="i"></div><input class="rcp" data-rp="${i}" value="${e(typeof r.p==='number'?r.p.toFixed(2).replace('.',','):String(r.p))}" inputmode="decimal" aria-label="Preu en euros"></div>`).join('')}</div>
+  <button class="btn" id="rcsave" style="width:100%;margin-top:12px"${n?'':' disabled'}>Desa ${n} ${n===1?'preu':'preus'}</button>`;
+}
+function saveRc(){
+  const s=($('#rcs').value||'').trim(),d=$('#rcd').value||today();
+  if(!s){$('#rcs').focus();toast('Escriu el supermercat');return}
+  snap('Preus del tiquet desats','preus');let t=Date.now(),k=0;
+  rc.rows.forEach(r=>{if(!r.ck)return;const n=String(r.n||'').trim(),p=Math.round(parseFloat(String(r.p).replace(',','.'))*100)/100;if(!n||!isFinite(p)||p<0)return;
+    const same=S.preus.find(x=>norm(x.n)===norm(n)&&norm(x.s)===norm(s)&&x.d===d);
+    put('preus',same?{...same,p}:{id:uid(),n,s,p,d,t:t++});k++;
+    if(r.o&&norm(r.o)!==norm(n))put('app',{id:'m-'+enc(norm(r.o).slice(0,300)),o:r.o,n})});
+  $('#rcpt').hidden=true;rc=null;render();toast(`${k} ${k===1?'preu desat':'preus desats'}`);
+}
+const rcEl=$('#rcpt');
+rcEl.addEventListener('click',ev=>{
+  if(ev.target===rcEl||ev.target.closest('#rcx')||ev.target.closest('#rcok2')){if(rc&&rc.loading)return;rcEl.hidden=true;rc=null;return}
+  if(ev.target.closest('#rcsave')){saveRc();return}
+});
+rcEl.addEventListener('input',ev=>{const t=ev.target;if(!rc||!rc.rows)return;
+  if(t.dataset.rn!=null)rc.rows[+t.dataset.rn].n=t.value;else if(t.dataset.rp!=null)rc.rows[+t.dataset.rp].p=t.value;else if(t.id==='rcs')rc.s=t.value;else if(t.id==='rcd')rc.d=t.value});
+rcEl.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.rck==null||!rc)return;rc.rows[+t.dataset.rck].ck=t.checked;t.closest('.rcr').classList.toggle('off',!t.checked);
+  const n=rc.rows.filter(r=>r.ck).length,b=$('#rcsave');b.textContent=`Desa ${n} ${n===1?'preu':'preus'}`;b.disabled=!n});
+$('#scanin').addEventListener('change',ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(f)startScan(f)});
+scanNote();
 
 /* ---------- calendari de plats (opcional, per mòbil) ---------- */
 const calOn=()=>{try{return localStorage.getItem('calendari')==='1'}catch(_){return false}};
@@ -788,9 +887,19 @@ function lastMade(pid){for(let o=-1;o>=-21;o--)if(dayPl(dKey(o)).includes(pid))r
 function rCal(){
   if(!calPruned){calPruned=true;const lim=dKey(-21);S.app.filter(d=>d.id.startsWith('d-')&&d.id.slice(2)<lim).forEach(d=>del('app',d.id))}
   const sel=selected(),byId=Object.fromEntries(S.platos.map(p=>[p.id,p]));
-  let h='';
+  let h='',open=false;
+  const mon=o=>{const d=dDate(dKey(o));const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return d};
+  const m0=mon(0).getTime();
   for(let o=-7;o<=14;o++){
     const k=dKey(o),past=o<0,ids=dayPl(k),dt=dDate(k);
+    if(o===-7||dt.getDay()===1){
+      if(open)h+='</div>';open=true;
+      const a=mon(o),z=new Date(a);z.setDate(a.getDate()+6);
+      const wo=Math.round((a.getTime()-m0)/(7*864e5));
+      const nm=wo===0?'Aquesta setmana':wo===1?'La setmana que ve':wo===-1?'La setmana passada':wo>1?`D'aquí a ${wo} setmanes`:`Fa ${-wo} setmanes`;
+      const fmt=d=>d.toLocaleDateString('ca-ES',{day:'numeric',month:'short'});
+      h+=`<div class="cweek${wo<0?' pastw':''}${wo===0?' curw':''}"><h2 class="cwh">${nm}<span>${e(fmt(a))} – ${e(fmt(z))}</span></h2>`;
+    }
     const wd=dt.toLocaleDateString('ca-ES',{weekday:'long'}),dm=dt.toLocaleDateString('ca-ES',{day:'numeric',month:'short'});
     const rel=o===0?'Avui':o===1?'Demà':o===-1?'Ahir':'';
     const chips=ids.map((pid,i)=>{const p=byId[pid];if(!p)return'';const on=sel.has(pid);
@@ -798,7 +907,8 @@ function rCal(){
         :`<span class="cchip${on?' sel':''}"><button class="cpl" data-p="${e(pid)}" aria-label="${e(p.nombre)}: tria ingredients">${ico(p)}<span>${e(p.nombre||'Sense nom')}</span>${on?'<i class="ok">✓</i>':''}</button><button class="cdel" data-cdel="${k}|${i}" aria-label="Treu ${e(p.nombre)} d'aquest dia">×</button></span>`}).join('');
     h+=`<section class="cday${past?' past':''}${o===0?' today':''}${o>=0&&dt.getDay()===1&&o>0?' wk':''}" data-day="${k}"><div class="chd"><b>${rel?`${rel} · `:''}<span class="wd">${e(wd)}</span></b><small>${e(dm)}</small>${past?'':`<button class="lnk cadd" data-cadd="${k}">+ Afegeix plat</button>`}</div>${chips?`<div class="cchips">${chips}</div>`:(past?'':'')}</section>`;
   }
-  h+=`<p class="note">Toca un plat d'un dia per triar-ne els ingredients per a la llista. La setmana passada només es pot consultar.</p>`;
+  if(open)h+='</div>';
+  h+=`<p class="note">Toca un plat d'un dia per triar-ne els ingredients per a la llista. Els dies passats només es poden consultar.</p>`;
   $('#platos').innerHTML=S.platos.length?h:`<div class="empty"><b>Encara no tens plats</b>Crea'ls a la pestanya Receptes i després els podràs posar al calendari.</div>`;
   if(calScroll){calScroll=false;requestAnimationFrame(()=>{const t=$('#platos .cday.today');if(t)t.scrollIntoView({block:'center'})})}
 }
