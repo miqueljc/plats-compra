@@ -1021,11 +1021,17 @@ $('#cpq').addEventListener('input',()=>rCalPick());
 /* ---------- triar ingredients en tocar un plat ---------- */
 let isel=null;
 const sameIt=(x,i)=>norm(x.n)===norm(i.n)&&norm(x.s)===norm(i.s);
+const TINC=()=>((appDoc('tinc')||{}).h)||{};
+const tinc=n=>{const v=TINC()[norm(n)];return typeof v==='string'&&v.slice(-2)==='11'};
+function learnTinc(){const h={...TINC()};let ch=false;
+  isel.ings.forEach((i,k)=>{const n=norm(i.n);if(!n)return;h[n]=((h[n]||'')+(isel.ck[k]?'0':'1')).slice(-4);ch=true});
+  if(ch)put('app',{id:'tinc',h})}
 function openSel(p){
   const ings=(p.ings||[]).filter(i=>norm(i.n));
   if(!ings.length){toast('Aquest plat encara no té ingredients');return}
   const was=selected().has(p.id);
-  isel={pid:p.id,was,ings,ck:ings.map(i=>was?S.lista.some(x=>sameIt(x,i)&&(x.p||[]).includes(p.id)):true)};
+  const tn=ings.map(i=>!was&&tinc(i.n));
+  isel={pid:p.id,was,ings,tn,ck:ings.map((i,k)=>was?S.lista.some(x=>sameIt(x,i)&&(x.p||[]).includes(p.id)):!tn[k])};
   rSel();$('#isel').hidden=false;
 }
 function rSel(){
@@ -1033,13 +1039,14 @@ function rSel(){
   $('#iseltt').innerHTML=ico(p)+`<span>${e(p.nombre||'Sense nom')}</span>`;
   {const u=safeUrl(p.url),a=$('#isellink');a.hidden=!u;if(u)a.href=u;else a.removeAttribute('href')}
   $('#isellist').innerHTML=isel.ings.map((i,k)=>{const other=S.lista.find(x=>sameIt(x,i)&&!(x.p||[]).includes(p.id));
-    return`<label class="isr"><input type="checkbox" data-ck="${k}"${isel.ck[k]?' checked':''}><span class="bx"></span><span class="nm"><b>${e(i.n)}</b>${i.s?`<small>${e(i.s)}</small>`:''}</span>${other?'<em>ja és a la llista</em>':''}</label>`}).join('');
+    return`<label class="isr"><input type="checkbox" data-ck="${k}"${isel.ck[k]?' checked':''}><span class="bx"></span><span class="nm"><b>${e(i.n)}</b>${i.s?`<small>${e(i.s)}</small>`:''}</span>${other?'<em>ja és a la llista</em>':isel.tn&&isel.tn[k]&&!isel.ck[k]?'<em class="tinc">sol ser a casa</em>':''}</label>`}).join('');
   const n=isel.ck.filter(Boolean).length;
   $('#iselok').textContent=isel.was?(n?`Desa (${n})`:'Treu el plat de la llista'):(n?`Afegeix ${n} a la llista`:'Tria algun ingredient');
   $('#iselok').disabled=!isel.was&&!n;
 }
 function applySel(){
   const p=S.platos.find(x=>x.id===isel.pid);if(!p)return;
+  if(!isel.was)learnTinc();
   snap(isel.was?`${p.nombre}: llista actualitzada`:`${p.nombre}: ${pl(isel.ck.filter(Boolean).length,'ingredient afegit','ingredients afegits')}`);
   let t=Date.now();
   isel.ings.forEach((i,k)=>{const ex=S.lista.find(x=>sameIt(x,i));
