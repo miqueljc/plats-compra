@@ -264,12 +264,19 @@ body.dragging{touch-action:none}
 .cweek .cday:first-of-type{border-top:0}
 .chd{display:flex;align-items:baseline;gap:8px;min-height:32px}.chd b{font-size:15px}.chd .wd{text-transform:capitalize}.chd small{color:var(--mute);font-size:12px}
 .chd .cadd{margin-left:auto}
-.cday.today{background:var(--soft);border-radius:12px;border-top-color:transparent;padding:8px 10px;margin:4px -6px}
+.cday.today{background:color-mix(in srgb,var(--m) 24%,var(--bg));border-radius:12px;border-top-color:transparent;padding:8px 10px;margin:4px -6px}
 .cday.today+.cday{border-top-color:transparent}
+.avui{display:inline-block;background:color-mix(in srgb,var(--m) 85%,#7a4a00);color:#fff;border-radius:7px;padding:1px 7px;font-size:12px;margin-right:2px;vertical-align:1px}
+.cday.today .cadd{color:color-mix(in srgb,var(--m) 45%,var(--ink))}
+.cday.we{background:color-mix(in srgb,#d0631d 10%,var(--bg));border-radius:12px;border-top-color:transparent;padding:8px 10px;margin:4px -6px}
+.cday.we+.cday{border-top-color:transparent}
+.cday.we .wd{color:color-mix(in srgb,#d0631d 70%,var(--ink))}
 .cday.past{opacity:.6}
 .cchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.cchip{display:inline-flex;align-items:center;background:var(--card);border:1.5px solid transparent;border-radius:12px;overflow:hidden}
-.cchip.sel{border-color:var(--g2)}
+.cchip{display:inline-flex;align-items:center;background:color-mix(in srgb,var(--k,var(--g2)) 15%,var(--bg));color:color-mix(in srgb,var(--k,var(--g2)) 65%,var(--ink));border:1.5px solid transparent;border-radius:12px;overflow:hidden}
+.cchip.sel{border-color:color-mix(in srgb,var(--k,var(--g2)) 75%,var(--ink))}
+.cchip .ok{color:inherit!important}.cchip .dico{background:color-mix(in srgb,var(--k,var(--g2)) 28%,var(--bg))}
+.cchip .cdel{color:inherit!important;opacity:.7}
 .cchip .cpl,.cchip.past{display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:4px 4px 4px 8px;min-height:38px;font-size:14px;font-weight:500}
 .cchip.past{padding-right:10px}
 .cchip .dico{width:26px;height:26px;padding:3px}
@@ -916,9 +923,10 @@ function rCal(){
     const wd=dt.toLocaleDateString('ca-ES',{weekday:'long'}),dm=dt.toLocaleDateString('ca-ES',{day:'numeric',month:'short'});
     const rel=o===0?'Avui':o===1?'Demà':o===-1?'Ahir':'';
     const chips=ids.map((pid,i)=>{const p=byId[pid];if(!p)return'';const on=sel.has(pid);
-      return past?`<span class="cchip past">${ico(p)}<span>${e(p.nombre||'Sense nom')}</span></span>`
-        :`<span class="cchip${on?' sel':''}" data-drag="cal" data-k="${k}" data-i="${i}"><button class="cpl" data-p="${e(pid)}" aria-label="${e(p.nombre)}: tria ingredients">${ico(p)}<span>${e(p.nombre||'Sense nom')}</span>${on?'<i class="ok">✓</i>':''}</button><button class="cdel" data-cdel="${k}|${i}" aria-label="Treu ${e(p.nombre)} d'aquest dia">×</button></span>`}).join('');
-    h+=`<section class="cday${past?' past':''}${o===0?' today':''}${o>=0&&dt.getDay()===1&&o>0?' wk':''}" data-day="${k}"><div class="chd"><b>${rel?`${rel} · `:''}<span class="wd">${e(wd)}</span></b><small>${e(dm)}</small>${past?'':`<button class="lnk cadd" data-cadd="${k}">+ Afegeix plat</button>`}</div>${chips?`<div class="cchips">${chips}</div>`:(past?'':'')}</section>`;
+      return past?`<span class="cchip past" style="--k:${catCol(p)}">${ico(p)}<span>${e(p.nombre||'Sense nom')}</span></span>`
+        :`<span class="cchip${on?' sel':''}" style="--k:${catCol(p)}" data-drag="cal" data-k="${k}" data-i="${i}"><button class="cpl" data-p="${e(pid)}" aria-label="${e(p.nombre)}: tria ingredients">${ico(p)}<span>${e(p.nombre||'Sense nom')}</span>${on?'<i class="ok">✓</i>':''}</button><button class="cdel" data-cdel="${k}|${i}" aria-label="Treu ${e(p.nombre)} d'aquest dia">×</button></span>`}).join('');
+    const we=dt.getDay()===0||dt.getDay()===6;
+    h+=`<section class="cday${past?' past':''}${o===0?' today':we?' we':''}${o>=0&&dt.getDay()===1&&o>0?' wk':''}" data-day="${k}"><div class="chd"><b>${o===0?'<span class="avui">Avui</span> ':rel?`${rel} · `:''}<span class="wd">${e(wd)}</span></b><small>${e(dm)}</small>${past?'':`<button class="lnk cadd" data-cadd="${k}">+ Afegeix plat</button>`}</div>${chips?`<div class="cchips">${chips}</div>`:(past?'':'')}</section>`;
   }
   if(open)h+='</div>';
   h+=`<p class="note">Toca un plat d'un dia per triar-ne els ingredients. Mantén-lo premut i arrossega'l per canviar-lo de dia. Els dies passats només es poden consultar.</p>`;
