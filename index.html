@@ -1161,10 +1161,12 @@ function openOpts(){rOpts();$('#calon').checked=calOn();$('#shl').textContent=sh
 function closeOpts(){opts.hidden=true}
 const colw=$('#colw');
 let cxOpen=null;
-const CXPAL=[['#1f5b3a','Verd bosc'],['#1f8a4c','Verd fulla'],['#6a9a3a','Oliva'],['#9bb04a','Pistatxo'],['#139a9a','Turquesa'],['#0f7c9c','Blau petroli'],
- ['#2f6fd6','Blau'],['#4a5fb8','Anyil'],['#8a4fd1','Lila'],['#6b3fa0','Morat'],['#a8588f','Pruna'],['#c4517d','Rosa'],
- ['#d1457f','Fúcsia'],['#d97a7a','Rosa empolvat'],['#e2492f','Tomàquet'],['#b0303f','Granat'],['#d0631d','Carbassa'],['#e08a2c','Albercoc'],
- ['#f2b632','Mel'],['#c9a227','Mostassa'],['#a0785a','Avellana'],['#7a5a3a','Cafè'],['#8a978f','Sàlvia'],['#5c6b62','Pissarra'],['#3a3f47','Carbó']];
+const CXPAL=[['#1f5b3a','Verd bosc'],['#0e7a5f','Maragda'],['#1f8a4c','Verd fulla'],['#3aa881','Menta'],['#6a9a3a','Oliva'],['#9bb04a','Pistatxo'],
+ ['#139a9a','Turquesa'],['#0f7c9c','Blau petroli'],['#4a9fd8','Cel'],['#2f6fd6','Blau'],['#4a5fb8','Anyil'],['#2c3e70','Blau nit'],
+ ['#9d8ad6','Lavanda'],['#8a4fd1','Lila'],['#6b3fa0','Morat'],['#a8588f','Pruna'],['#c4517d','Rosa'],['#d1457f','Fúcsia'],['#c2185b','Gerd'],['#d97a7a','Rosa empolvat'],
+ ['#ef6f5e','Corall'],['#e2492f','Tomàquet'],['#b0303f','Granat'],['#b4532a','Terracota'],['#d0631d','Carbassa'],['#e08a2c','Albercoc'],
+ ['#f2b632','Mel'],['#c9a227','Mostassa'],['#b7793a','Caramel'],['#a0785a','Avellana'],['#7a5a3a','Cafè'],['#5a3a2a','Xocolata'],
+ ['#8a978f','Sàlvia'],['#5c6b62','Pissarra'],['#3a3f47','Carbó']];
 function rColw(){
   const row=(g,k,name,def,note)=>{const v=cx(g,k),c=v||def;
     return`<div class="crow"><span>${e(name)}${!v&&note?`<small>${e(note)}</small>`:''}</span>${v?`<button class="crs" data-cxr="${g}|${e(k)}" aria-label="Torna al color per defecte de ${e(name)}">↺</button>`:''}<button class="cpk" data-cxo="${g}|${e(k)}" aria-expanded="${cxOpen===g+'|'+k}" style="background:${!v&&!/^#/.test(def)?'conic-gradient(#e2492f,#f2b632,#1f8a4c,#2f6fd6,#8a4fd1,#e2492f)':c}" aria-label="Canvia el color de ${e(name)}"></button></div>`+
