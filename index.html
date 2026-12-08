@@ -210,6 +210,8 @@ div.hb{cursor:default}.hb .nm{flex:1;display:flex;align-items:baseline;gap:8px;m
 [data-drag]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .dclone{position:fixed!important;z-index:30;pointer-events:none;opacity:.95;box-shadow:0 14px 34px rgba(0,0,0,.35);transform:scale(1.03);overflow:hidden;margin:0!important;background:var(--card);border-radius:14px;list-style:none}
 .dghost{opacity:.35}
+.cday.drop{background:color-mix(in srgb,var(--m) 22%,var(--bg));border-radius:12px;outline:2px dashed var(--m);outline-offset:-2px}
+.cchip[data-drag]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.dragging{touch-action:none}
 .cath[data-drag]{cursor:grab}
 .grp{display:block}
@@ -423,7 +425,7 @@ const known=()=>{const m=new Map();S.platos.flatMap(p=>p.ings||[]).forEach(i=>{c
 const allIngs=()=>{const m=new Map();[...S.platos.flatMap(p=>p.ings||[]),...S.lista,...S.preus,...S.app.filter(d=>d.id.startsWith('h-')&&d.n)].forEach(i=>{const k=norm(i.n);if(k&&!m.has(k))m.set(k,i.n.trim())});return[...m.values()]};
 const hist=(n,s)=>S.preus.filter(x=>norm(x.n)===norm(n)&&norm(x.s)===norm(s)).sort((a,b)=>String(a.d).localeCompare(String(b.d))||(a.t||0)-(b.t||0));
 const lastPrice=(n,s)=>{const h=hist(n,s);return h.length?h[h.length-1].p:null};
-function snap(msg,k='lista'){undoSnap={k,v:JSON.stringify(S[k])};toast(msg)}
+function snap(msg,k='lista'){undoSnap=[].concat(k).map(k=>({k,v:JSON.stringify(S[k])}));toast(msg)}
 function restore(k,v){
   if(k==='lista'){const ids=new Set(JSON.parse(v).map(x=>x.id));S.app.filter(d=>d.id.startsWith('r-')&&ids.has(d.id.slice(2))).forEach(d=>del('app',d.id))}
   const old=JSON.parse(v),ids=new Set(old.map(x=>x.id));
@@ -688,8 +690,12 @@ document.addEventListener('click',ev=>{
   const t=ev.target.closest('button');if(!t||t.closest('#rcpt')||t.closest('#calpick')||t.closest('#opts')||t.closest('#sug')||t.closest('#pas')||t.closest('#isel')||t.id==='optb')return;
   if(t.dataset.cadd){cpDay=t.dataset.cadd;$('#cpq').value='';rCalPick();$('#calpick').hidden=false;return}
   if(t.dataset.cdel){const[k,i]=t.dataset.cdel.split('|'),arr=[...dayPl(k)],pid=arr[+i],p=S.platos.find(x=>x.id===pid);
-    snap(`Tret de ${dDate(k).toLocaleDateString('ca-ES',{weekday:'long'})}: ${p?p.nombre:''}`,'app');arr.splice(+i,1);
-    if(arr.length)put('app',{id:'d-'+k,p:arr});else del('app','d-'+k);render();return}
+    const still=[...Array(15).keys()].some(o=>{const kk=dKey(o);return kk!==k?dayPl(kk).includes(pid):arr.filter(x=>x===pid).length>1});
+    const rm=still?[]:S.lista.filter(x=>(x.p||[]).includes(pid));const nr=rm.filter(x=>!x.m&&(x.p||[]).every(y=>y===pid)).length;
+    snap(`Tret de ${dDate(k).toLocaleDateString('ca-ES',{weekday:'long'})}: ${p?p.nombre:''}${nr?` i ${nr} ${nr===1?'ingredient':'ingredients'} de la llista`:''}`,['app','lista']);arr.splice(+i,1);
+    if(arr.length)put('app',{id:'d-'+k,p:arr});else del('app','d-'+k);
+    rm.forEach(x=>{const q=(x.p||[]).filter(y=>y!==pid);if(q.length||x.m)put('lista',{...x,p:q});else del('lista',x.id)});
+    render();return}
   if(t.dataset.fold!=null){const k=t.dataset.fold;folds.has(k)?folds.delete(k):folds.add(k);try{localStorage.setItem('plegats',JSON.stringify([...folds]))}catch(_){}render();return}
   if(t.dataset.v){view=t.dataset.v;editing=null;if(view==='platos')calScroll=true;render();if(!(view==='platos'&&calOn()))scrollTo(0,0);return}
   if(t.dataset.go){view=t.dataset.go;render();if(view==='recetas')$('#nuevo').click();return}
@@ -709,7 +715,7 @@ document.addEventListener('click',ev=>{
     if(!inList(r.n,r.s))put('lista',{id:uid(),n:r.n,s:r.s||'',p:r.p||[],...(r.m?{m:true}:{}),t:Date.now()});
     del('app',r.id);toast('Tornat a la llista: '+r.n);render();return}
   if(t.id==='recfold'){recOpen=!recOpen;try{localStorage.setItem('recents-obert',recOpen?'1':'0')}catch(_){}rLista();return}
-  if(t.id==='tundo'&&undoSnap){restore(undoSnap.k,undoSnap.v);undoSnap=null;$('#toast').classList.remove('on');render();return}
+  if(t.id==='tundo'&&undoSnap){undoSnap.forEach(u=>restore(u.k,u.v));undoSnap=null;$('#toast').classList.remove('on');render();return}
   if(t.id==='vaciar'){twice(t,'vac','Toca un altre cop per buidar',()=>{snap('Llista buidada');[...S.lista].forEach(x=>del('lista',x.id));render()});return}
   if(t.dataset.sp!=null){const n=t.dataset.sp,k=known().get(norm(n));$('#pn').value=n;$('#ps').value=(k&&k.s)||'';$('#pp').value='';$('#pp').focus();scrollTo(0,0);return}
   if(t.dataset.h){openHist=openHist===t.dataset.h?null:t.dataset.h;
@@ -906,11 +912,11 @@ function rCal(){
     const rel=o===0?'Avui':o===1?'Demà':o===-1?'Ahir':'';
     const chips=ids.map((pid,i)=>{const p=byId[pid];if(!p)return'';const on=sel.has(pid);
       return past?`<span class="cchip past">${ico(p)}<span>${e(p.nombre||'Sense nom')}</span></span>`
-        :`<span class="cchip${on?' sel':''}"><button class="cpl" data-p="${e(pid)}" aria-label="${e(p.nombre)}: tria ingredients">${ico(p)}<span>${e(p.nombre||'Sense nom')}</span>${on?'<i class="ok">✓</i>':''}</button><button class="cdel" data-cdel="${k}|${i}" aria-label="Treu ${e(p.nombre)} d'aquest dia">×</button></span>`}).join('');
+        :`<span class="cchip${on?' sel':''}" data-drag="cal" data-k="${k}" data-i="${i}"><button class="cpl" data-p="${e(pid)}" aria-label="${e(p.nombre)}: tria ingredients">${ico(p)}<span>${e(p.nombre||'Sense nom')}</span>${on?'<i class="ok">✓</i>':''}</button><button class="cdel" data-cdel="${k}|${i}" aria-label="Treu ${e(p.nombre)} d'aquest dia">×</button></span>`}).join('');
     h+=`<section class="cday${past?' past':''}${o===0?' today':''}${o>=0&&dt.getDay()===1&&o>0?' wk':''}" data-day="${k}"><div class="chd"><b>${rel?`${rel} · `:''}<span class="wd">${e(wd)}</span></b><small>${e(dm)}</small>${past?'':`<button class="lnk cadd" data-cadd="${k}">+ Afegeix plat</button>`}</div>${chips?`<div class="cchips">${chips}</div>`:(past?'':'')}</section>`;
   }
   if(open)h+='</div>';
-  h+=`<p class="note">Toca un plat d'un dia per triar-ne els ingredients per a la llista. Els dies passats només es poden consultar.</p>`;
+  h+=`<p class="note">Toca un plat d'un dia per triar-ne els ingredients. Mantén-lo premut i arrossega'l per canviar-lo de dia. Els dies passats només es poden consultar.</p>`;
   $('#platos').innerHTML=S.platos.length?h:`<div class="empty"><b>Encara no tens plats</b>Crea'ls a la pestanya Receptes i després els podràs posar al calendari.</div>`;
   if(calScroll){calScroll=false;requestAnimationFrame(()=>{const t=$('#platos .cday.today');if(t)t.scrollIntoView({block:'center'})})}
 }
@@ -979,7 +985,7 @@ function pressStart(ev){
   const h=ev.target.closest('[data-drag]');if(!h)return;
   if(h.dataset.drag==='ing'){const p=pt(ev);press={h,root:$('#ings'),x:p.x,y:p.y};if(ev.cancelable&&!ev.touches)ev.preventDefault();beginDrag();return}
   const root=ROOTS.map(s=>$(s)).find(r=>r&&r.contains(h));if(!root)return;
-  if(ev.target.closest('.x')||ev.target.closest('.fold'))return;
+  if(ev.target.closest('.x')||ev.target.closest('.fold')||ev.target.closest('.cdel'))return;
   const p=pt(ev);press={h,root,x:p.x,y:p.y,tm:setTimeout(()=>beginDrag(),420)};
 }
 function pressMove(ev){
@@ -1000,6 +1006,10 @@ function beginDrag(){
 function dragMove(){
   const d=drag;d.cl.style.left=(d.x-d.dx)+'px';d.cl.style.top=(d.y-d.dy)+'px';
   const t=document.elementFromPoint(d.x,d.y);if(!t||!d.root.contains(t))return;
+  if(d.kind==='cal'){
+    document.querySelectorAll('.cday.drop').forEach(x=>x.classList.remove('drop'));
+    const day=t.closest('.cday');d.to=day&&!day.classList.contains('past')?day.dataset.day:null;
+    if(d.to&&d.to!==d.el.dataset.k)day.classList.add('drop');return}
   if(d.kind==='it'){
     const it=t.closest('[data-drag="it"]');
     if(it&&it!==d.el&&d.root.contains(it)){const r=it.getBoundingClientRect(),grid=it.parentElement.classList.contains('grid');
@@ -1016,6 +1026,11 @@ function dragMove(){
 }
 function endDrag(){
   const d=drag;drag=null;d.cl.remove();d.el.classList.remove('dghost');document.body.classList.remove('dragging');noClick=Date.now();
+  if(d.kind==='cal'){document.querySelectorAll('.cday.drop').forEach(x=>x.classList.remove('drop'));
+    const from=d.el.dataset.k,i=+d.el.dataset.i,to=d.to;if(!to||to===from)return;
+    const a=[...dayPl(from)],pid=a[i];if(!pid)return;snap('Plat mogut de dia','app');a.splice(i,1);
+    if(a.length)put('app',{id:'d-'+from,p:a});else del('app','d-'+from);
+    put('app',{id:'d-'+to,p:[...dayPl(to),pid]});render();return}
   if(d.kind==='ing'){const p=editing&&S.platos.find(x=>x.id===editing);if(!p)return;
     const old=p.ings,ord=[...d.root.querySelectorAll('.ing')].map(r=>+r.dataset.k);p.ings=ord.map(k=>old[k]).filter(Boolean);
     $('#ings').innerHTML=p.ings.map(ingRow).join('');put('platos',p);return}
