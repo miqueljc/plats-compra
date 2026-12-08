@@ -927,7 +927,8 @@ cpEl.addEventListener('click',ev=>{
   if(ev.target===cpEl||ev.target.closest('#cpx')||ev.target.closest('#cpok')){cpEl.hidden=true;cpDay=null;render();return}
   const b=ev.target.closest('[data-cpadd]');if(!b||!cpDay)return;
   const pid=b.dataset.cpadd,p=S.platos.find(x=>x.id===pid);
-  put('app',{id:'d-'+cpDay,p:[...dayPl(cpDay),pid]});toast(`Afegit: ${p?p.nombre:''}`);rCalPick();
+  put('app',{id:'d-'+cpDay,p:[...dayPl(cpDay),pid]});cpEl.hidden=true;cpDay=null;render();
+  if(p)openSel(p);
 });
 $('#cpq').addEventListener('input',()=>rCalPick());
 
