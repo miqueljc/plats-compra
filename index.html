@@ -408,6 +408,7 @@ body.dragging{touch-action:none}
   <button class="btn ghost" id="reset">Torna als colors originals</button>
   <label>Més colors <small>setmanes, supermercats i categories</small></label>
   <div class="row"><button class="btn ghost" id="colsb">Personalitza els colors</button></div>
+  <label class="tgl"><input type="checkbox" id="preon"><span class="sw2" aria-hidden="true"></span><span><b>Preus a la llista</b><small>Mostra l'últim preu de cada producte i el total aproximat per supermercat. Només canvia en aquest mòbil.</small></span></label>
   <label class="tgl"><input type="checkbox" id="calon"><span class="sw2" aria-hidden="true"></span><span><b>Calendari de plats</b><small>A la pestanya Plats, mostra un calendari per planificar què cuinareu. Només canvia en aquest mòbil.</small></span></label>
   <label>Comparteix amb casa <small>qui tingui aquest enllaç veu i edita la llista</small></label>
   <div class="row"><button class="btn" id="share">Comparteix l'enllaç</button></div>
@@ -718,7 +719,7 @@ function rLista(){
     const ord=ordOf(G.s===`Sense supermercat`?'':G.s);
     const its=G.it.map(i=>({i,sec:secOf(i.n)})).sort((a,b)=>ord.indexOf(a.sec)-ord.indexOf(b.sec)||(a.i.t||0)-(b.i.t||0));
     let last=null;
-    const rows=its.map(({i,sec})=>{const para=(i.p||[]).map(p=>names[p]).filter(Boolean),pr=lastPrice(i.n,i.s);if(pr!=null){tot+=pr;np++}
+    const rows=its.map(({i,sec})=>{const para=(i.p||[]).map(p=>names[p]).filter(Boolean),pr=preOn()?lastPrice(i.n,i.s):null;if(pr!=null){tot+=pr;np++}
       const hd=sec!==last?`<div class="sec">${e(sec)}</div>`:'';last=sec;
       return hd+`<div class="itr"><button class="it" data-i="${e(i.id)}"><span class="ck"></span><span><b>${e(i.n)}</b>${para.length?`<small>${e(para.join(' · '))}</small>`:''}${pr!=null?`<span class="pr"${para.length?'':' style="margin-left:auto"'}>${eur(pr)}</span>`:''}</span></button><button class="ied" data-ied="${e(i.id)}" aria-label="Edita ${e(i.n)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z M14 6l4 4"/></svg></button></div>`}).join('');
     return`<div class="shop sup" data-sk="${e(k)}" style="--c:${c}"><h2${SD}><i style="background:${c}"></i>${e(G.s)}<span>${G.it.length}${np?` · ≈ ${eur(tot)}`:''}</span><button class="pasb" data-pas="${e(k)}" aria-label="Ordena els passadissos de ${e(G.s)}"><svg viewBox="0 0 24 24"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button></h2>${fet?`<div class="prog" role="progressbar" aria-label="Comprats ${fet} de ${fet+G.it.length}" aria-valuenow="${fet}" aria-valuemin="0" aria-valuemax="${fet+G.it.length}"><i style="width:${(100*fet/(fet+G.it.length)).toFixed(1)}%"></i></div>`:''}${rows}</div>`}).join('')
@@ -988,6 +989,7 @@ $('#scanin').addEventListener('change',ev=>{const f=ev.target.files&&ev.target.f
 scanNote();
 
 /* ---------- calendari de plats (opcional, per mòbil) ---------- */
+const preOn=()=>{try{return localStorage.getItem('preus-llista')!=='0'}catch(_){return true}};
 const calOn=()=>{try{return localStorage.getItem('calendari')==='1'}catch(_){return false}};
 const dKey=off=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+off);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const dDate=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)};
@@ -1190,7 +1192,7 @@ function marks(){document.querySelectorAll('[data-sw]').forEach(b=>b.classList.t
 function setTema(k,c){if(!okc(c))return;S.tema={...(S.tema||{}),[k]:c.toLowerCase()};applyTema();marks();savePref()}
 const opts=$('#opts');
 const shareUrl=()=>location.origin+location.pathname+'#casa='+(window.__casa||'');
-function openOpts(){rOpts();$('#calon').checked=calOn();$('#shl').textContent=shareUrl();opts.hidden=false;$('#optx').focus()}
+function openOpts(){rOpts();$('#calon').checked=calOn();$('#preon').checked=preOn();$('#shl').textContent=shareUrl();opts.hidden=false;$('#optx').focus()}
 function closeOpts(){opts.hidden=true}
 function rOffl(){$('#offl').hidden=navigator.onLine!==false}
 addEventListener('online',rOffl);addEventListener('offline',rOffl);rOffl();
@@ -1267,7 +1269,8 @@ opts.addEventListener('click',ev=>{
   if(ev.target.closest('#reset')){S.tema={};applyTema();rOpts();savePref()}
   if(ev.target.closest('#colsb')){cxOpen=null;rColw();colw.hidden=false;$('#colwx').focus();return}
 });
-opts.addEventListener('change',ev=>{if(ev.target.id==='calon'){try{localStorage.setItem('calendari',ev.target.checked?'1':'0')}catch(_){}calScroll=true;render();toast(ev.target.checked?'Calendari activat a la pestanya Plats':'Calendari desactivat')}});
+opts.addEventListener('change',ev=>{if(ev.target.id==='preon'){try{localStorage.setItem('preus-llista',ev.target.checked?'1':'0')}catch(_){}render();toast(ev.target.checked?'Preus visibles a la llista':'Preus amagats de la llista');return}
+  if(ev.target.id==='calon'){try{localStorage.setItem('calendari',ev.target.checked?'1':'0')}catch(_){}calScroll=true;render();toast(ev.target.checked?'Calendari activat a la pestanya Plats':'Calendari desactivat')}});
 opts.addEventListener('input',ev=>{const k=ev.target.dataset.cu;if(k)setTema(k,ev.target.value)});
 $('#optb').addEventListener('click',openOpts);
 
