@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f5b3a">
+<title>Bústia · Plats i compra</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--g:#1f5b3a;--bg:#f6f8f5;--card:#fff;--ink:#14201a;--mute:#5c6b62;--line:#dfe7e0;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--g:#1f5b3a;--bg:#0f1a14;--card:#17241c;--ink:#e6efe8;--mute:#9aaba0;--line:#26362c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--g);color:#fff;padding:calc(env(safe-area-inset-top) + 16px) 18px 14px;display:flex;align-items:center;gap:10px}
+header h1{font:600 22px Georgia,serif;margin:0;flex:1}
+header button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:10px;padding:7px 12px;font:inherit;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:14px 14px 40px}
+.btn{display:block;width:100%;background:var(--g);color:#fff;border:0;border-radius:12px;min-height:46px;font:700 16px system-ui,sans-serif;margin-top:12px}
+.card{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.05)}
+.card .m{font-size:13px;color:var(--mute);margin-bottom:4px;display:flex;gap:8px}
+.card .m b{color:var(--ink)}
+.card p{margin:0;white-space:pre-wrap;word-break:break-word}
+.note{color:var(--mute);font-size:14px}
+.empty{text-align:center;color:var(--mute);padding:40px 10px;border:1.5px dashed var(--line);border-radius:16px}
+.err{color:#b0303f}
+.top{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 10px}
+</style>
+</head>
+<body>
+<header><h1>Bústia</h1><button id="out" hidden>Surt</button></header>
+<main id="m"><p class="note">Carregant…</p></main>
+<script type="module">
+import { firebaseConfig } from './firebase-config.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.12.0/firebase-auth.js';
+import { getFirestore, collection, query, orderBy, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.12.0/firebase-firestore.js';
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const fs = getFirestore(app);
+const m = document.getElementById('m');
+const out = document.getElementById('out');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fdt = t => t ? new Date(t).toLocaleString('ca-ES', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+let stop = null;
+
+function login(msg = '') {
+  m.innerHTML = `<p class="note">Aquesta pàgina només és per llegir els missatges de la bústia de suggeriments. Entra amb el compte de Google del propietari.</p>
+    ${msg ? `<p class="err">${esc(msg)}</p>` : ''}<button class="btn" id="in">Entra amb Google</button>`;
+  document.getElementById('in').onclick = async () => {
+    const p = new GoogleAuthProvider();
+    try { await signInWithPopup(auth, p); }
+    catch (e) {
+      if (/popup/.test(e.code || '')) { try { await signInWithRedirect(auth, p); } catch (e2) { login(errMsg(e2)); } }
+      else login(errMsg(e));
+    }
+  };
+}
+const errMsg = e => {
+  const c = e && e.code || '';
+  if (c.includes('operation-not-allowed') || c.includes('configuration-not-found')) return "L'entrada amb Google encara no està activada a Firebase.";
+  if (c.includes('unauthorized-domain')) return 'Aquest domini encara no està autoritzat a Firebase.';
+  if (c.includes('permission-denied')) return 'Aquest compte no té permís per llegir la bústia.';
+  return "No s'ha pogut entrar. Torna-ho a provar.";
+};
+
+getRedirectResult(auth).catch(e => login(errMsg(e)));
+onAuthStateChanged(auth, u => {
+  if (stop) { stop(); stop = null; }
+  out.hidden = !u;
+  if (!u) return login();
+  m.innerHTML = '<p class="note">Carregant missatges…</p>';
+  stop = onSnapshot(query(collection(fs, 'propostes'), orderBy('t', 'desc')), snap => {
+    const ds = snap.docs.map(d => d.data());
+    m.innerHTML = `<div class="top note"><span>${esc(u.email)}</span><span>${ds.length} ${ds.length === 1 ? 'missatge' : 'missatges'}</span></div>` +
+      (ds.length ? ds.map(d => `<div class="card"><div class="m"><b>${esc(d.nom || 'Anònim')}</b><span>${esc(fdt(d.t))}</span></div><p>${esc(d.text)}</p></div>`).join('')
+        : '<div class="empty">Encara no hi ha cap missatge.</div>');
+  }, e => login(errMsg(e)));
+});
+out.onclick = () => signOut(auth);
+</script>
+</body>
+</html>
