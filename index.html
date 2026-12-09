@@ -162,7 +162,8 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
 .pc h3 span{margin-left:auto;font:500 12px "DM Sans",sans-serif;color:var(--mute)}
 .ps{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:6px 14px;min-height:42px}
 .ps i{width:10px;height:10px;border-radius:50%}
-.ps .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps .nm{overflow:hidden;white-space:nowrap}
+.ps .nm .sn{display:inline-block;max-width:calc(100% - 66px);overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 .ps .nm small{color:var(--mute);font-size:12px;margin-left:6px}
 .ps .tr{font-size:12px;font-weight:700;white-space:nowrap}
 .ps .tw{display:flex;align-items:center;gap:6px}
@@ -171,7 +172,7 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
 .ps .tr.up{color:var(--t)}.ps .tr.dn{color:var(--ok)}
 .ps .v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:64px}
 .ps.best .v{color:var(--ok)}
-.ps .bb{font-size:11px;font-weight:700;color:var(--ok);margin-left:6px}
+.ps .bb{font-size:15px;font-weight:700;color:var(--ok);margin-left:5px;line-height:1}
 .hist{border-top:1px dashed var(--line);padding:4px 14px 8px 34px;font-size:13px}
 .hist div{display:flex;align-items:center;gap:8px;min-height:36px}
 .hist span:first-child{color:var(--mute);flex:1}
@@ -454,6 +455,7 @@ const color=s=>{const o=cx('sup',norm(s));if(o)return o;if(!s)return'#8a978f';le
 const EUR=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
 const eur=v=>EUR.format(v);
 const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const fdm=s=>{const[y,m,d]=String(s).split('-').map(Number);return y?`${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}`:''};
 const fdate=s=>{const[y,m,d]=String(s).split('-').map(Number);if(!y)return'';const x=new Date(y,m-1,d);return x.toLocaleDateString('ca-ES',{day:'numeric',month:'short',...(y!==new Date().getFullYear()?{year:'numeric'}:{})})};
 
 /* ---------- desat: cada producte, plat i preu és un document propi ---------- */
@@ -735,7 +737,7 @@ function rEditor(p){
   <button class="btn ghost" id="mas">+ Afegeix ingredient</button>
   <div class="edfoot"><button class="btn" id="listo">Fet</button><button class="btn ghost" id="borrar">Esborra el plat</button></div></div>`;
 }
-function spark(hh){const v=hh.slice(-8).map(x=>+x.p);if(v.length<2)return'';const mn=Math.min(...v),mx=Math.max(...v),W=44,H=16;
+function spark(hh){const v=hh.slice(-5).map(x=>+x.p);if(v.length<2)return'';const mn=Math.min(...v),mx=Math.max(...v),W=44,H=16;
   const pts=v.map((p,i)=>`${(i*W/(v.length-1)).toFixed(1)},${(mx===mn?H/2:H-2-(p-mn)/(mx-mn)*(H-4)).toFixed(1)}`);
   const up=v[v.length-1]>v[v.length-2],dn=v[v.length-1]<v[v.length-2],last=pts[pts.length-1].split(',');
   return`<svg class="spk ${up?'up':dn?'dn':''}" viewBox="-2 -2 ${W+4} ${H+4}" aria-hidden="true"><polyline points="${pts.join(' ')}"/><circle cx="${last[0]}" cy="${last[1]}" r="2.2"/></svg>`}
@@ -755,8 +757,8 @@ function rPreus(){
     return`<div class="pc"><h3>${e(G.n)}<span>${multi?pl(rows.length,'súper','súpers'):''}</span></h3>${rows.map(r=>{
       const key=norm(G.n)+'|'+norm(r.s),best=multi&&r.last.p===min,c=color(norm(r.s));
       const tr=r.prev?(r.last.p>r.prev.p?`<span class="tr up">↑ ${eur(r.last.p-r.prev.p)}</span>`:r.last.p<r.prev.p?`<span class="tr dn">↓ ${eur(r.prev.p-r.last.p)}</span>`:'<span class="tr"></span>'):'<span class="tr"></span>';
-      return`<button class="ps${best?' best':''}" data-h="${e(key)}" aria-expanded="${openHist===key}"><i style="background:${c}"></i><span class="nm">${e(r.s||'Sense supermercat')}<small>${e(fdate(r.last.d))}</small>${best?'<span class="bb">Més barat</span>':''}</span><span class="tw">${spark(r.hh)}${tr}</span><span class="v">${eur(r.last.p)}</span></button>`+
-      (openHist===key?`<div class="hist">${r.hh.slice().reverse().map(x=>`<div><span>${e(fdate(x.d))}</span><b>${eur(x.p)}</b><button class="x" data-dp="${e(x.id)}" aria-label="Esborra aquest preu">×</button></div>`).join('')}</div>`:'')}).join('')}</div>`}).join('');
+      return`<button class="ps${best?' best':''}" data-h="${e(key)}" aria-expanded="${openHist===key}"><i style="background:${c}"></i><span class="nm"><span class="sn">${e(r.s||'Sense supermercat')}</span><small>${e(fdm(r.last.d))}</small>${best?'<span class="bb" title="Més barat" aria-label="Més barat">☆</span>':''}</span><span class="tw">${spark(r.hh)}${tr}</span><span class="v">${eur(r.last.p)}</span></button>`+
+      (openHist===key?`<div class="hist">${r.hh.slice().reverse().map(x=>`<div><span>${e(fdm(x.d))}</span><b>${eur(x.p)}</b><button class="x" data-dp="${e(x.id)}" aria-label="Esborra aquest preu">×</button></div>`).join('')}</div>`:'')}).join('')}</div>`}).join('');
   if(g.size&&!items.length)h+=`<div class="empty">Cap ingredient amb aquest nom.</div>`;
   $('#preus').innerHTML=h;
 }
