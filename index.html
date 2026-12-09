@@ -34,7 +34,8 @@ input:focus{border-color:var(--g2);outline:none}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script>try{const t=JSON.parse(localStorage.getItem('tema-propi')||'null'),r=document.documentElement.style,ok=c=>/^#[0-9a-f]{6}$/i.test(c||'');if(t){if(ok(t.p)){r.setProperty('--g',t.p);document.querySelector('meta[name=theme-color]').setAttribute('content',t.p)}if(ok(t.a))r.setProperty('--t',t.a)}}catch(_){}</script>
+<script>try{const a=localStorage.getItem('aspecte');if(a==='light'||a==='dark')document.documentElement.dataset.theme=a}catch(_){}
+try{const t=JSON.parse(localStorage.getItem('tema-propi')||'null'),r=document.documentElement.style,ok=c=>/^#[0-9a-f]{6}$/i.test(c||'');if(t){if(ok(t.p)){r.setProperty('--g',t.p);document.querySelector('meta[name=theme-color]').setAttribute('content',t.p)}if(ok(t.a))r.setProperty('--t',t.a)}}catch(_){}</script>
 </head>
 <body>
 
@@ -86,6 +87,9 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
 @media(max-width:340px){.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add .btn{grid-column:1/-1}}
 .shop{margin-bottom:12px;border-radius:18px;box-shadow:var(--sh);background:var(--card);overflow:hidden}
 .shop h2{font-size:15px;display:flex;align-items:center;gap:8px;padding:8px 14px 6px}
+.sfb{display:inline-flex;align-items:center;gap:inherit;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;min-width:0}
+.shop.foc h2 .sfb{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;text-decoration-color:color-mix(in srgb,var(--c) 55%,transparent)}
+.shop.mini{opacity:.62;box-shadow:none}.shop.mini h2{padding-top:6px;padding-bottom:6px;font-size:14px}
 .prog{height:2px;margin:0 14px 4px;border-radius:2px;background:color-mix(in srgb,var(--c) 16%,transparent);overflow:hidden;border:0!important}
 .prog i{display:block;height:100%;background:color-mix(in srgb,var(--c) 70%,transparent);border-radius:2px;transition:width .4s}
 .shop.sup{background:color-mix(in srgb,var(--c) 11%,var(--bg))}
@@ -122,7 +126,7 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
   </form>
   <input id="ql" class="srch" type="search" placeholder="Cerca a la llista…" aria-label="Cerca a la llista" autocomplete="off" hidden>
   <div id="lista"></div>
-  <div class="tools" id="ltools"><span class="note">Toca un producte quan el posis al carro. Mantén premut el nom d'un súper per canviar-ne l'ordre.</span><button class="btn ghost" id="vaciar">Buida la llista</button></div>
+  <div class="tools" id="ltools"><span class="note">Toca un producte quan el posis al carro. Toca el nom d'un súper per veure només aquell; mantén-lo premut per canviar l'ordre.</span><button class="btn ghost" id="vaciar">Buida la llista</button></div>
   <div id="recents"></div>
 </div></section>
 
@@ -151,6 +155,15 @@ main{padding:12px 0 calc(84px + env(safe-area-inset-bottom))}
 <style>
 .padd{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 84px auto;gap:6px;margin-bottom:8px}
 @media(max-width:480px){.padd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.padd .btn{grid-column:auto}}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:12px;padding:3px;gap:3px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;min-height:36px;font-weight:700;font-size:14px;color:var(--mute)}
+.seg button[aria-checked=true]{background:var(--soft);color:var(--g2)}
+.favf{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:none;color:var(--mute);display:grid;place-items:center;padding:0;margin-left:auto}
+.favf svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.favf[aria-pressed=true]{color:#d1457f}.favf[aria-pressed=true] svg{fill:currentColor}
+.sh .favf{margin-left:auto;margin-right:2px}.urlrow .favf{margin-left:0}
+.dish.fv h3::after,.rec.fv h3::after{content:"♥";color:#d1457f;font-size:10px;opacity:.85;margin-left:5px;vertical-align:1px}
+.fchips button[data-fc="♥"]{color:#d1457f}.fchips button[data-fc="♥"].on{background:#d1457f;border-color:#d1457f;color:#fff}
 .fchips{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 6px;padding:0 16px 6px;scrollbar-width:none}
 .fchips::-webkit-scrollbar{display:none}
 .fchips button{flex:none;border:1.5px solid var(--line);background:none;border-radius:999px;min-height:34px;padding:0 13px;font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}
@@ -408,6 +421,8 @@ body.dragging{touch-action:none}
   <button class="btn ghost" id="reset">Torna als colors originals</button>
   <label>Més colors <small>setmanes, supermercats i categories</small></label>
   <div class="row"><button class="btn ghost" id="colsb">Personalitza els colors</button></div>
+  <label for="aspe">Aspecte <small>només en aquest mòbil</small></label>
+  <div class="seg" role="radiogroup" id="aspe"><button type="button" data-asp="auto">Automàtic</button><button type="button" data-asp="light">Clar</button><button type="button" data-asp="dark">Fosc</button></div>
   <label class="tgl"><input type="checkbox" id="preon"><span class="sw2" aria-hidden="true"></span><span><b>Preus a la llista</b><small>Mostra l'últim preu de cada producte i el total aproximat per supermercat. Només canvia en aquest mòbil.</small></span></label>
   <label class="tgl"><input type="checkbox" id="calon"><span class="sw2" aria-hidden="true"></span><span><b>Calendari de plats</b><small>A la pestanya Plats, mostra un calendari per planificar què cuinareu. Només canvia en aquest mòbil.</small></span></label>
   <label>Comparteix amb casa <small>qui tingui aquest enllaç veu i edita la llista</small></label>
@@ -436,7 +451,7 @@ body.dragging{touch-action:none}
   <button class="btn" id="cpok" style="width:100%;margin-top:12px">Fet</button>
 </div></div>
 <div id="isel" hidden><div class="sheet" role="dialog" aria-labelledby="iseltt">
-  <div class="sh"><h2 id="iseltt">Plat</h2><button class="x" id="iselx" aria-label="Tanca">×</button></div>
+  <div class="sh"><h2 id="iseltt">Plat</h2><button class="favf" id="iself" aria-pressed="false" aria-label="Marca com a preferit"></button><button class="x" id="iselx" aria-label="Tanca">×</button></div>
   <a id="isellink" class="lnk" target="_blank" rel="noopener noreferrer" hidden>Veure la recepta ↗</a>
   <div class="row" style="justify-content:space-between;margin:6px 0 4px"><span class="note" style="margin:0">Desmarca el que ja tens a casa.</span><span><button class="lnk" id="iselall">Tots</button> <button class="lnk" id="iselnone">Cap</button></span></div>
   <div id="isellist"></div>
@@ -640,13 +655,14 @@ function rPlatos(){
   const sel=selected(),q=qOf('#qp'),DI=q?'':' data-drag="it"';
   if(!S.platos.length){$('#platos').innerHTML=`<div class="empty"><b>Encara no tens plats</b>Crea'ls a la pestanya Receptes.<br><br><button class="btn" data-go="recetas">Crea el meu primer plat</button></div>`;return}
   const cs=cats(),hasSense=S.platos.some(p=>!catOf(p));
-  if(fcat&&!cs.some(c=>norm(c)===fcat)&&!(fcat==='-'&&hasSense))fcat='';
-  const card=p=>{const on=sel.has(p.id);return`<button class="dish${on?' sel':''}" data-p="${e(p.id)}"${DI} data-id="${e(p.id)}" aria-pressed="${on}" aria-label="${e(p.nombre||'Sense nom')}${on?', a la llista':''}">${ico(p)}<h3>${e(p.nombre||'Sense nom')}</h3></button>`};
+  const hasFav=S.platos.some(p=>p.fav);
+  if(fcat&&!(fcat==='♥'&&hasFav)&&!cs.some(c=>norm(c)===fcat)&&!(fcat==='-'&&hasSense))fcat='';
+  const card=p=>{const on=sel.has(p.id);return`<button class="dish${on?' sel':''}${p.fav?' fv':''}" data-p="${e(p.id)}"${DI} data-id="${e(p.id)}" aria-pressed="${on}" aria-label="${e(p.nombre||'Sense nom')}${on?', a la llista':''}">${ico(p)}<h3>${e(p.nombre||'Sense nom')}</h3></button>`};
   let h='';
-  if(cs.length){
-    const opts=[['','Tots'],...grups(S.platos).map(g=>g.k).filter(Boolean).map(c=>[norm(c),c]),...(hasSense?[['-',SENSE]]:[])];
+  if(cs.length||hasFav){
+    const opts=[['','Tots'],...(hasFav?[['♥','♥']]:[]),...grups(S.platos).map(g=>g.k).filter(Boolean).map(c=>[norm(c),c]),...(hasSense?[['-',SENSE]]:[])];
     h+=`<div class="fchips" role="group" aria-label="Filtra per categoria">${opts.map(([k,l])=>`<button data-fc="${e(k)}" aria-pressed="${fcat===k}" class="${fcat===k?'on':''}">${e(l)}</button>`).join('')}</div>`;
-    const list=S.platos.filter(p=>(!fcat||(fcat==='-'?!catOf(p):norm(catOf(p))===fcat))&&matchQ(p,q));
+    const list=S.platos.filter(p=>(!fcat||(fcat==='♥'?p.fav:fcat==='-'?!catOf(p):norm(catOf(p))===fcat))&&matchQ(p,q));
     h+=grups(list).map(G=>`<section class="grp${isFold('p:'+norm(G.k))?' closed':''}" data-cat="${e(G.k)}"><h2 class="cath"${fcat||q?'':' data-drag="cat"'}>${e(G.c)}<span>${G.it.length}</span><button class="fold" data-fold="p:${e(norm(G.k))}" aria-expanded="${!isFold('p:'+norm(G.k))}" aria-label="Plega o desplega ${e(G.c)}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></h2><div class="grid" data-items>${G.it.map(card).join('')}</div></section>`).join('');
     if(q&&!list.length)h+=`<div class="empty">Cap plat coincideix amb «${e(($('#qp')||{}).value)}».</div>`;
     else h+=`<p class="note">${q?'Esborra la cerca per poder moure plats.':`Mantén premut un plat per moure'l${fcat?'':', o el títol d\'una categoria per canviar-ne l\'ordre'}.`}</p>`;
@@ -714,6 +730,7 @@ function rLista(){
   const so=((appDoc('ordre-sups')||{}).ordre)||[],si=k=>{const i=so.indexOf(k);return i<0?1e6:i};
   const groups=[...g.entries()].sort((a,b)=>si(a[0])-si(b[0])||(a[0]?0:1)-(b[0]?0:1)||a[1].s.localeCompare(b[1].s,'ca'));
   const SD=groups.length>1?' data-drag="sup"':'';
+  let sfoc=supFoc();if(sfoc&&(groups.length<2||!groups.some(([k])=>k===sfoc)))sfoc=null;
   const fets=new Map();recents().forEach(d=>{if(Date.now()-(d.w||0)<3*3600e3){const kk=norm(d.s);fets.set(kk,(fets.get(kk)||0)+1)}});
   $('#lista').innerHTML=groups.length?groups.map(([k,G])=>{const c=color(k);let tot=0,np=0;const fet=fets.get(k)||0;
     const ord=ordOf(G.s===`Sense supermercat`?'':G.s);
@@ -722,7 +739,8 @@ function rLista(){
     const rows=its.map(({i,sec})=>{const para=(i.p||[]).map(p=>names[p]).filter(Boolean),pr=preOn()?lastPrice(i.n,i.s):null;if(pr!=null){tot+=pr;np++}
       const hd=sec!==last?`<div class="sec">${e(sec)}</div>`:'';last=sec;
       return hd+`<div class="itr"><button class="it" data-i="${e(i.id)}"><span class="ck"></span><span><b>${e(i.n)}</b>${para.length?`<small>${e(para.join(' · '))}</small>`:''}${pr!=null?`<span class="pr"${para.length?'':' style="margin-left:auto"'}>${eur(pr)}</span>`:''}</span></button><button class="ied" data-ied="${e(i.id)}" aria-label="Edita ${e(i.n)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z M14 6l4 4"/></svg></button></div>`}).join('');
-    return`<div class="shop sup" data-sk="${e(k)}" style="--c:${c}"><h2${SD}><i style="background:${c}"></i>${e(G.s)}<span>${G.it.length}${np?` · ≈ ${eur(tot)}`:''}</span><button class="pasb" data-pas="${e(k)}" aria-label="Ordena els passadissos de ${e(G.s)}"><svg viewBox="0 0 24 24"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button></h2>${fet?`<div class="prog" role="progressbar" aria-label="Comprats ${fet} de ${fet+G.it.length}" aria-valuenow="${fet}" aria-valuemin="0" aria-valuemax="${fet+G.it.length}"><i style="width:${(100*fet/(fet+G.it.length)).toFixed(1)}%"></i></div>`:''}${rows}</div>`}).join('')
+    if(sfoc&&sfoc!==k)return`<div class="shop sup mini" data-sk="${e(k)}" style="--c:${c}"><h2${SD}><button class="sfb" data-sf="${e(k)}" aria-label="Mostra només ${e(G.s)}"><i style="background:${c}"></i>${e(G.s)}</button><span>${G.it.length}</span></h2></div>`;
+    return`<div class="shop sup${sfoc===k?' foc':''}" data-sk="${e(k)}" style="--c:${c}"><h2${SD}><button class="sfb" data-sf="${e(k)}" aria-pressed="${sfoc===k}" aria-label="${sfoc===k?'Mostra tots els supermercats':'Mostra només '+e(G.s)}"><i style="background:${c}"></i>${e(G.s)}</button><span>${G.it.length}${np?` · ≈ ${eur(tot)}`:''}</span><button class="pasb" data-pas="${e(k)}" aria-label="Ordena els passadissos de ${e(G.s)}"><svg viewBox="0 0 24 24"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button></h2>${fet?`<div class="prog" role="progressbar" aria-label="Comprats ${fet} de ${fet+G.it.length}" aria-valuenow="${fet}" aria-valuemin="0" aria-valuemax="${fet+G.it.length}"><i style="width:${(100*fet/(fet+G.it.length)).toFixed(1)}%"></i></div>`:''}${rows}</div>`}).join('')
   :qq?`<div class="empty">Cap producte de la llista coincideix amb «${e($('#ql').value.trim())}».</div>`:(()=>{const fet=recents().some(d=>Date.now()-(d.w||0)<12*3600e3),cf=justDone;justDone=false;
     return`<div class="empty buida${cf?' cf':''}">${CISTELLA}<b>${fet?'Tot comprat!':'La llista és buida'}</b>${fet?'Bona feina. Quan calgui, tria plats o toca un habitual per tornar a omplir-la.':'Tria plats a la pestanya Plats, toca un habitual o afegeix alguna cosa a dalt.'}${cf?CONFETI:''}</div>`})();
   $('#ltools').style.display=groups.length?'':'none';
@@ -736,13 +754,16 @@ function rPas(){
   $('#pasit').innerHTML=it.length?it.map(x=>{const s=secOf(x.n);return`<label class="pi"><span>${e(x.n)}</span><select data-sn="${e(x.n)}" aria-label="Secció de ${e(x.n)}">${SECS.map(o=>`<option${o===s?' selected':''}>${e(o)}</option>`).join('')}</select></label>`}).join(''):`<p class="note">No hi ha productes d'aquest súper a la llista.</p>`;
 }
 
+let rFav=false;
+const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>';
 function rRecetas(){
   $('#qr').hidden=!!editing;
   if(editing){const p=S.platos.find(x=>x.id===editing);if(p)return rEditor(p);editing=null;$('#qr').hidden=false}
-  const q=qOf('#qr'),DI=q?'':' data-drag="it"',DC=q?'':' data-drag="cat"',LST=S.platos.filter(p=>matchQ(p,q));
+  const hasFav=S.platos.some(p=>p.fav);if(!hasFav)rFav=false;
+  const q=qOf('#qr'),DI=q||rFav?'':' data-drag="it"',DC=q||rFav?'':' data-drag="cat"',LST=S.platos.filter(p=>matchQ(p,q)&&(!rFav||p.fav));
   const ej=S.platos.some(p=>p.ej);
-  $('#recetas').innerHTML=`<div class="row" style="margin-bottom:10px"><button class="btn" id="nuevo">+ Nou plat</button></div>`+
-  (LST.length?grups(LST).map(G=>`<section class="grp${cats().length&&isFold('r:'+norm(G.k))?' closed':''}" data-cat="${e(G.k)}">`+(cats().length?`<h2 class="cath"${DC}>${e(G.c)}<span>${G.it.length}</span><button class="fold" data-fold="r:${e(norm(G.k))}" aria-expanded="${!isFold('r:'+norm(G.k))}" aria-label="Plega o desplega ${e(G.c)}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></h2>`:'')+`<div data-items>${G.it.map(p=>`<button class="rec" data-e="${e(p.id)}"${DI} data-id="${e(p.id)}">${ico(p)}<span><h3>${e(p.nombre||'Sense nom')}${safeUrl(p.url)?LINK:''}</h3><small>${e((p.ings||[]).map(i=>i.n).filter(Boolean).join(', ')||'Sense ingredients')}</small></span><span class="ar">›</span></button>`).join('')}</div></section>`).join('')+`<p class="note">${q?'Esborra la cerca per poder moure receptes.':''}${q?'':'Mantén premuda una recepta per moure-la'}${q?'':cats().length?' o canviar-la de categoria; mantén premut el títol d\'una categoria per pujar-la o baixar-la':''}${q?'':'.'}</p>`:(q?`<div class="empty">Cap recepta coincideix amb «${e($('#qr').value)}».</div>`:`<div class="empty"><b>Encara no hi ha receptes</b>Prem «Nou plat» i escriu-ne els ingredients.</div>`))+
+  $('#recetas').innerHTML=`<div class="row" style="margin-bottom:10px;align-items:center"><button class="btn" id="nuevo">+ Nou plat</button>${hasFav?`<button class="favf" id="rfav" aria-pressed="${rFav}" aria-label="Mostra només els preferits">${HEART}</button>`:''}</div>`+
+  (LST.length?grups(LST).map(G=>`<section class="grp${cats().length&&isFold('r:'+norm(G.k))?' closed':''}" data-cat="${e(G.k)}">`+(cats().length?`<h2 class="cath"${DC}>${e(G.c)}<span>${G.it.length}</span><button class="fold" data-fold="r:${e(norm(G.k))}" aria-expanded="${!isFold('r:'+norm(G.k))}" aria-label="Plega o desplega ${e(G.c)}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></h2>`:'')+`<div data-items>${G.it.map(p=>`<button class="rec${p.fav?' fv':''}" data-e="${e(p.id)}"${DI} data-id="${e(p.id)}">${ico(p)}<span><h3>${e(p.nombre||'Sense nom')}${safeUrl(p.url)?LINK:''}</h3><small>${e((p.ings||[]).map(i=>i.n).filter(Boolean).join(', ')||'Sense ingredients')}</small></span><span class="ar">›</span></button>`).join('')}</div></section>`).join('')+`<p class="note">${q?'Esborra la cerca per poder moure receptes.':''}${q?'':'Mantén premuda una recepta per moure-la'}${q?'':cats().length?' o canviar-la de categoria; mantén premut el títol d\'una categoria per pujar-la o baixar-la':''}${q?'':'.'}</p>`:(q?`<div class="empty">Cap recepta coincideix amb «${e($('#qr').value)}».</div>`:`<div class="empty"><b>Encara no hi ha receptes</b>Prem «Nou plat» i escriu-ne els ingredients.</div>`))+
   (ej?`<p class="note">Els plats que venen de sèrie són d'exemple: edita'ls o esborra'ls.</p>`:'');
 }
 const UNITS=[['','—'],['u','unitats'],['g','g'],['kg','kg'],['ml','ml'],['cl','cl'],['l','l']];
@@ -751,7 +772,7 @@ const fmtQ=i=>{const v=qNum(i.q);if(v==null)return'';const n=String(+v.toFixed(2
 function ingRow(i,k){return`<div class="ing" data-k="${k}"><span class="hdl" data-drag="ing" aria-label="Arrossega per ordenar" role="img">≡</span><input data-f="n" value="${e(i.n)}" placeholder="Ingredient" aria-label="Ingredient" data-ac="i"><input data-f="s" value="${e(i.s)}" placeholder="Supermercat" aria-label="Supermercat" data-ac="s"><button class="x" data-del="${k}" aria-label="Treu l'ingredient">×</button></div>`}
 function rEditor(p){
   $('#recetas').innerHTML=`<div class="ed"><button class="back" id="volver">‹ Totes les receptes</button>
-  <label for="enom">Nom del plat</label><input id="enom" value="${e(p.nombre)}" placeholder="Ex.: Llenties estofades">
+  <label for="enom">Nom del plat</label><div class="urlrow"><input id="enom" value="${e(p.nombre)}" placeholder="Ex.: Llenties estofades"><button class="favf" id="efav" aria-pressed="${!!p.fav}" aria-label="${p.fav?'Treu dels preferits':'Marca com a preferit'}">${HEART}</button></div>
   <label for="ecat">Categoria</label><input id="ecat" value="${e(p.cat||'')}" placeholder="Ex.: Primers, Sopars, Postres" data-ac="c">
   <label for="eurl">Enllaç a la recepta <small style="font-weight:400">opcional</small></label><div class="urlrow"><input id="eurl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" value="${e(p.url||'')}" placeholder="https://…"><a id="eurlgo" class="btn ghost" target="_blank" rel="noopener noreferrer" href="${e(safeUrl(p.url)||'#')}"${safeUrl(p.url)?'':' hidden'}>Obre ↗</a></div>
   <label>Ingredients i supermercat</label><div id="ings">${(p.ings||[]).map(ingRow).join('')}</div>
@@ -807,6 +828,9 @@ document.addEventListener('click',ev=>{
     snap('Afegit a la llista: '+d.n);put('lista',{id:uid(),n:d.n,s:d.s||'',p:[],m:true,t:Date.now()});render();return}
   if(t.dataset.pas!=null){pasKey=t.dataset.pas;rPas();$('#pas').hidden=false;$('#pasx').focus();return}
   if(t.dataset.p){const p=S.platos.find(x=>x.id===t.dataset.p);if(!p)return;openSel(p);return}
+  if(t.dataset.sf!=null){const k=t.dataset.sf,cur=supFoc();try{if(cur===k)localStorage.removeItem('super-focus');else localStorage.setItem('super-focus',k)}catch(_){}rLista();return}
+  if(t.id==='rfav'){rFav=!rFav;rRecetas();return}
+  if(t.id==='efav'){const p=S.platos.find(x=>x.id===editing);if(p){put('platos',{...p,fav:!p.fav});toast(p.fav?'Tret dels preferits':'Afegit als preferits')}rRecetas();return}
   if(t.dataset.ied){openIed(t.dataset.ied);return}
   if(t.dataset.i){const id=t.dataset.i,i=S.lista.find(x=>x.id===id);if(!i||t.classList.contains('bye'))return;
     t.classList.add('bye');t.parentElement.classList.add('bye');snap(`Comprat: ${i.n}`);
@@ -989,6 +1013,10 @@ $('#scanin').addEventListener('change',ev=>{const f=ev.target.files&&ev.target.f
 scanNote();
 
 /* ---------- calendari de plats (opcional, per mòbil) ---------- */
+const aspGet=()=>{try{return localStorage.getItem('aspecte')||'auto'}catch(_){return'auto'}};
+function rAsp(){const a=aspGet();document.querySelectorAll('[data-asp]').forEach(b=>{b.setAttribute('role','radio');b.setAttribute('aria-checked',b.dataset.asp===a)})}
+function setAsp(a){try{localStorage.setItem('aspecte',a)}catch(_){}if(a==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=a;rAsp()}
+const supFoc=()=>{try{return localStorage.getItem('super-focus')}catch(_){return null}};
 const preOn=()=>{try{return localStorage.getItem('preus-llista')!=='0'}catch(_){return true}};
 const calOn=()=>{try{return localStorage.getItem('calendari')==='1'}catch(_){return false}};
 const dKey=off=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+off);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
@@ -1065,6 +1093,7 @@ function openSel(p){
 function rSel(){
   const p=S.platos.find(x=>x.id===isel.pid);if(!p){$('#isel').hidden=true;return}
   $('#iseltt').innerHTML=ico(p)+`<span>${e(p.nombre||'Sense nom')}</span>`;
+  const fb=$('#iself');fb.innerHTML=HEART;fb.setAttribute('aria-pressed',!!p.fav);fb.setAttribute('aria-label',p.fav?'Treu dels preferits':'Marca com a preferit');
   {const u=safeUrl(p.url),a=$('#isellink');a.hidden=!u;if(u)a.href=u;else a.removeAttribute('href')}
   $('#isellist').innerHTML=isel.ings.map((i,k)=>{const other=S.lista.find(x=>sameIt(x,i)&&!(x.p||[]).includes(p.id));
     return`<label class="isr"><input type="checkbox" data-ck="${k}"${isel.ck[k]?' checked':''}><span class="bx"></span><span class="nm"><b>${e(i.n)}</b>${i.s?`<small>${e(i.s)}</small>`:''}</span>${other?'<em>ja és a la llista</em>':isel.tn&&isel.tn[k]&&!isel.ck[k]?'<em class="tinc">sol ser a casa</em>':''}</label>`}).join('');
@@ -1084,6 +1113,7 @@ function applySel(){
 }
 const iselEl=$('#isel');
 iselEl.addEventListener('click',ev=>{
+  if(ev.target.closest('#iself')&&isel){const p=S.platos.find(x=>x.id===isel.pid);if(p){const nv=!p.fav;put('platos',{...p,fav:nv});const fb=$('#iself');fb.setAttribute('aria-pressed',nv);fb.setAttribute('aria-label',nv?'Treu dels preferits':'Marca com a preferit');render()}return}
   if(ev.target===iselEl||ev.target.closest('#iselx')){iselEl.hidden=true;isel=null;return}
   if(ev.target.closest('#iselall')){isel.ck=isel.ck.map(()=>true);rSel();return}
   if(ev.target.closest('#iselnone')){isel.ck=isel.ck.map(()=>false);rSel();return}
@@ -1192,7 +1222,7 @@ function marks(){document.querySelectorAll('[data-sw]').forEach(b=>b.classList.t
 function setTema(k,c){if(!okc(c))return;S.tema={...(S.tema||{}),[k]:c.toLowerCase()};applyTema();marks();savePref()}
 const opts=$('#opts');
 const shareUrl=()=>location.origin+location.pathname+'#casa='+(window.__casa||'');
-function openOpts(){rOpts();$('#calon').checked=calOn();$('#preon').checked=preOn();$('#shl').textContent=shareUrl();opts.hidden=false;$('#optx').focus()}
+function openOpts(){rOpts();$('#calon').checked=calOn();$('#preon').checked=preOn();rAsp();$('#shl').textContent=shareUrl();opts.hidden=false;$('#optx').focus()}
 function closeOpts(){opts.hidden=true}
 function rOffl(){$('#offl').hidden=navigator.onLine!==false}
 addEventListener('online',rOffl);addEventListener('offline',rOffl);rOffl();
@@ -1267,6 +1297,7 @@ opts.addEventListener('click',ev=>{
     else if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast("Enllaç copiat")).catch(()=>toast("Copia l'enllaç de sota"));
     return}
   if(ev.target.closest('#reset')){S.tema={};applyTema();rOpts();savePref()}
+  const ab=ev.target.closest('[data-asp]');if(ab){setAsp(ab.dataset.asp);return}
   if(ev.target.closest('#colsb')){cxOpen=null;rColw();colw.hidden=false;$('#colwx').focus();return}
 });
 opts.addEventListener('change',ev=>{if(ev.target.id==='preon'){try{localStorage.setItem('preus-llista',ev.target.checked?'1':'0')}catch(_){}render();toast(ev.target.checked?'Preus visibles a la llista':'Preus amagats de la llista');return}
