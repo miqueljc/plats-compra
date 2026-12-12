@@ -229,6 +229,7 @@ nav em{position:absolute;top:2px;left:calc(50% + 5px);background:var(--t);color:
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{background:none;border:0;color:var(--m);font-weight:700;min-height:40px;padding:0 10px;white-space:nowrap}
 #ied{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;animation:ovin .22s ease-out}#ied[hidden]{display:none}
+#iedcn[hidden]{display:none}
 #iedf select{width:100%;font:inherit;font-size:16px;min-height:40px;padding:6px 11px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 #colw{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;animation:ovin .22s ease-out}#colw[hidden]{display:none}
 #colwb h3{font-size:14px;margin:16px 0 4px}
@@ -424,7 +425,7 @@ body.dragging{touch-action:none}
   <form id="iedf" autocomplete="off">
     <label for="iedn">Nom</label><input id="iedn" data-ac="i" maxlength="80">
     <label for="ieds">Supermercat</label><input id="ieds" data-ac="s" maxlength="60" placeholder="Sense supermercat">
-    <label for="iedc">Categoria <small>el passadís on el trobes</small></label><select id="iedc"></select>
+    <label for="iedc">Categoria <small>el passadís on el trobes</small></label><select id="iedc"></select><input id="iedcn" maxlength="40" placeholder="Nom de la categoria nova" aria-label="Nom de la categoria nova" hidden style="margin-top:8px">
     <div class="row" style="margin-top:14px"><button class="btn">Desa</button><button type="button" class="btn ghost" id="iedd">Treu de la llista</button></div>
   </form>
 </div></div>
@@ -711,8 +712,11 @@ const KW=[
 const guessSec=n=>{const t=' '+deacc(n)+' ';for(const[s,ws]of KW)if(ws.some(w=>t.includes(' '+w)))return s;return 'Altres'};
 const enc=s=>encodeURIComponent(s);
 const appDoc=id=>S.app.find(d=>d.id===id);
-const secOf=n=>{const d=appDoc('i-'+enc(norm(n)));return d&&SECS.includes(d.sec)?d.sec:guessSec(n)};
-const ordOf=s=>{const d=appDoc('o-'+enc(norm(s)));const o=(d&&Array.isArray(d.ordre)?d.ordre:[]).filter(x=>SECS.includes(x));return[...new Set([...o,...SECS])]};
+const allSecs=()=>{const c=((appDoc('secs-custom')||{}).l)||[];return[...SECS,...c.filter(x=>typeof x==='string'&&x.trim()&&!SECS.includes(x))]};
+const secOf=n=>{const d=appDoc('i-'+enc(norm(n)));return d&&allSecs().includes(d.sec)?d.sec:guessSec(n)};
+const ordOf=s=>{const A=allSecs();const d=appDoc('o-'+enc(norm(s)));const o=(d&&Array.isArray(d.ordre)?d.ordre:[]).filter(x=>A.includes(x));return[...new Set([...o,...A])]};
+function addSec(name){name=name.trim().replace(/\s+/g,' ').slice(0,40);if(!name)return null;const ex=allSecs().find(x=>norm(x)===norm(name));if(ex)return ex;
+  const c=((appDoc('secs-custom')||{}).l)||[];put('app',{id:'secs-custom',l:[...c,name]});return name}
 const habs=()=>S.app.filter(d=>d.id.startsWith('h-')&&norm(d.n)).sort((a,b)=>a.n.localeCompare(b.n,'ca'));
 const inList=(n,s)=>S.lista.some(x=>norm(x.n)===norm(n)&&norm(x.s)===norm(s));
 let habEdit=false,pasKey=null,justDone=false;
@@ -774,7 +778,7 @@ function rPas(){
   const ord=ordOf(pasKey);
   $('#pastt').textContent='Passadissos · '+sName;
   $('#pasord').innerHTML=ord.map((s,i)=>{const n=it.filter(x=>secOf(x.n)===s).length;return`<div class="pr"><span>${e(s)}${n?`<small>${n}</small>`:''}</span><button class="x" data-mv="${i}" data-d="-1" aria-label="Puja ${e(s)}"${i?'':' disabled'}>↑</button><button class="x" data-mv="${i}" data-d="1" aria-label="Baixa ${e(s)}"${i<ord.length-1?'':' disabled'}>↓</button></div>`}).join('');
-  $('#pasit').innerHTML=it.length?it.map(x=>{const s=secOf(x.n);return`<label class="pi"><span>${e(x.n)}</span><select data-sn="${e(x.n)}" aria-label="Secció de ${e(x.n)}">${SECS.map(o=>`<option${o===s?' selected':''}>${e(o)}</option>`).join('')}</select></label>`}).join(''):`<p class="note">No hi ha productes d'aquest súper a la llista.</p>`;
+  $('#pasit').innerHTML=it.length?it.map(x=>{const s=secOf(x.n);return`<label class="pi"><span>${e(x.n)}</span><select data-sn="${e(x.n)}" aria-label="Secció de ${e(x.n)}">${allSecs().map(o=>`<option${o===s?' selected':''}>${e(o)}</option>`).join('')}</select></label>`}).join(''):`<p class="note">No hi ha productes d'aquest súper a la llista.</p>`;
 }
 
 let rFav=false;
@@ -817,7 +821,7 @@ function rPreus(){
   let h='';
   if(!g.size)h+=`<div class="empty"><b>Encara no hi ha preus</b>Apunta el preu d'un ingredient en un supermercat i aquí veuràs on és més barat.</div>`;
   const byCat=new Map();items.forEach(G=>{const c=secOf(G.n);if(!byCat.has(c))byCat.set(c,[]);byCat.get(c).push(G)});
-  const cats=[...byCat.keys()].sort((a,b)=>{const ia=SECS.indexOf(a),ib=SECS.indexOf(b);return(ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b,'ca')});
+  const cats=[...byCat.keys()].sort((a,b)=>{const AS=allSecs(),ia=AS.indexOf(a),ib=AS.indexOf(b);return(ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b,'ca')});
   const card=G=>{
     const rows=[...G.s.values()].map(s=>{const hh=hist(G.n,s);return{s,hh,last:hh[hh.length-1],prev:hh[hh.length-2]}}).sort((a,b)=>a.last.p-b.last.p);
     const min=rows[0].last.p,multi=rows.length>1;
@@ -1269,11 +1273,13 @@ cnwEl.addEventListener('click',ev=>{
 const iedEl=$('#ied');let iedId=null;
 function openIed(id){const x=S.lista.find(y=>y.id===id);if(!x)return;iedId=id;
   $('#iedn').value=x.n;$('#ieds').value=x.s||'';const sc=secOf(x.n);
-  $('#iedc').innerHTML=SECS.map(c=>`<option${c===sc?' selected':''}>${e(c)}</option>`).join('');
+  $('#iedc').innerHTML=allSecs().map(c=>`<option${c===sc?' selected':''}>${e(c)}</option>`).join('')+'<option value="__new">+ Nova categoria…</option>';$('#iedcn').value='';$('#iedcn').hidden=true;
   iedEl.hidden=false;$('#iedn').focus()}
+$('#iedc').addEventListener('change',()=>{const nw=$('#iedc').value==='__new';$('#iedcn').hidden=!nw;if(nw)$('#iedcn').focus()});
 $('#iedn').addEventListener('change',()=>{const n=$('#iedn').value.trim();if(n)$('#iedc').value=secOf(n)});
 $('#iedf').addEventListener('submit',ev=>{ev.preventDefault();const x=S.lista.find(y=>y.id===iedId);if(!x){iedEl.hidden=true;return}
-  const n=$('#iedn').value.trim(),s2=$('#ieds').value.trim(),sec=$('#iedc').value;if(!n){$('#iedn').focus();return}
+  const n=$('#iedn').value.trim(),s2=$('#ieds').value.trim();let sec=$('#iedc').value;if(!n){$('#iedn').focus();return}
+  if(sec==='__new'){sec=addSec($('#iedcn').value);if(!sec){$('#iedcn').focus();return}}
   snap('Producte editat: '+n);
   if(sec!==secOf(n))put('app',{id:'i-'+enc(norm(n)),n,sec});
   const dup=S.lista.find(y=>y.id!==x.id&&norm(y.n)===norm(n)&&norm(y.s)===norm(s2));
