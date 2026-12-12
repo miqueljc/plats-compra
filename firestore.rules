@@ -7,13 +7,20 @@ service cloud.firestore {
       allow read, write: if casa.size() >= 20
         && col in ['plats', 'llista', 'preus', 'app'];
     }
-    // Bústia de suggeriments: tothom hi pot escriure; només el propietari ho pot llegir (pàgina bustia.html).
+    // Bústia de propostes: tothom pot enviar-ne des de l'app.
+    // Només el propietari les pot llegir, des de bustia.html i amb el seu compte de Google.
     match /propostes/{id} {
-      allow create: if request.resource.data.text is string
-        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000;
+      allow create: if request.resource.data.keys().hasOnly(['text', 'nom', 't'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000
+        && (!('nom' in request.resource.data)
+            || (request.resource.data.nom is string && request.resource.data.nom.size() <= 60))
+        && request.resource.data.t is int;
       allow read: if request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email == 'CORREU_DEL_PROPIETARI';
+        && request.auth.token.email == 'miqueljove99@gmail.com'
+        && request.auth.token.email_verified == true;
+      allow update, delete: if false;
     }
   }
 }
