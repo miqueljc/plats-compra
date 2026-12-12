@@ -24,6 +24,13 @@ main{max-width:640px;margin:0 auto;padding:14px 14px 40px}
 .note{color:var(--mute);font-size:14px}
 .empty{text-align:center;color:var(--mute);padding:40px 10px;border:1.5px dashed var(--line);border-radius:16px}
 .err{color:#b0303f}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.card.rd{opacity:.72}.card.rd p{color:var(--mute)}
+.dot{width:8px;height:8px;border-radius:50%;background:#e2492f;align-self:center;flex:none}
+.nl{color:#e2492f;font-weight:600}
+.acts{display:flex;gap:8px;margin-top:10px;justify-content:flex-end}
+.acts button{background:none;border:1.5px solid var(--line);color:var(--ink);border-radius:10px;padding:6px 12px;font:600 13px system-ui,sans-serif}
+.acts .del{color:#b0303f}.acts .del.arm{background:#b0303f;border-color:#b0303f;color:#fff}
 .top{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 10px}
 </style>
 </head>
@@ -34,7 +41,7 @@ main{max-width:640px;margin:0 auto;padding:14px 14px 40px}
 import { firebaseConfig } from './firebase-config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.12.0/firebase-auth.js';
-import { getFirestore, collection, query, orderBy, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.12.0/firebase-firestore.js';
+import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/12.12.0/firebase-firestore.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -72,13 +79,27 @@ onAuthStateChanged(auth, u => {
   if (!u) return login();
   m.innerHTML = '<p class="note">Carregant missatges…</p>';
   stop = onSnapshot(query(collection(fs, 'propostes'), orderBy('t', 'desc')), snap => {
-    const ds = snap.docs.map(d => d.data());
-    m.innerHTML = `<div class="top note"><span>${esc(u.email)}</span><span>${ds.length} ${ds.length === 1 ? 'missatge' : 'missatges'}</span></div>` +
-      (ds.length ? ds.map(d => `<div class="card"><div class="m"><b>${esc(d.nom || 'Anònim')}</b><span>${esc(fdt(d.t))}</span></div><p>${esc(d.text)}</p></div>`).join('')
-        : '<div class="empty">Encara no hi ha cap missatge.</div>');
+    const ds = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const nl = ds.filter(d => !d.llegit).length;
+    m.innerHTML = `<div class="top note"><span>${esc(u.email)}</span><span>${ds.length} ${ds.length === 1 ? 'missatge' : 'missatges'}${nl ? ` · <b class="nl">${nl} ${nl === 1 ? 'sense llegir' : 'sense llegir'}</b>` : ''}</span></div>` +
+      (ds.length ? ds.map(d => `<div class="card${d.llegit ? ' rd' : ''}"><div class="m">${d.llegit ? '' : '<i class="dot" aria-label="Sense llegir"></i>'}<b>${esc(d.nom || 'Anònim')}</b><span>${esc(fdt(d.t))}</span></div><p>${esc(d.text)}</p>
+        <div class="acts"><button data-rd="${esc(d.id)}" data-v="${d.llegit ? 0 : 1}">${d.llegit ? 'Marca com a no llegit' : 'Marca com a llegit'}</button><button class="del" data-del="${esc(d.id)}">Esborra</button></div></div>`).join('')
+        : '<div class="empty"><b>No hi ha missatges a la bústia</b>Quan algú enviï un suggeriment des de l\'app, apareixerà aquí.</div>');
   }, e => login(errMsg(e)));
 });
 out.onclick = () => signOut(auth);
+let armed = null, armT = 0;
+m.addEventListener('click', async ev => {
+  const r = ev.target.closest('[data-rd]'), x = ev.target.closest('[data-del]');
+  try {
+    if (r) { r.disabled = true; await updateDoc(doc(fs, 'propostes', r.dataset.rd), { llegit: r.dataset.v === '1' }); }
+    if (x) {
+      if (armed !== x.dataset.del) { armed = x.dataset.del; x.textContent = 'Toca per confirmar'; x.classList.add('arm'); clearTimeout(armT); armT = setTimeout(() => { armed = null; x.textContent = 'Esborra'; x.classList.remove('arm'); }, 3000); return; }
+      armed = null; x.disabled = true; await deleteDoc(doc(fs, 'propostes', x.dataset.del));
+    }
+  } catch (e) { alertErr(e); }
+});
+const alertErr = e => { const p = document.createElement('p'); p.className = 'err'; p.textContent = errMsg(e); m.prepend(p); setTimeout(() => p.remove(), 5000); };
 </script>
 </body>
 </html>

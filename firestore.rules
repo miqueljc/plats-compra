@@ -1,6 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function esPropietari() {
+      return request.auth != null
+        && request.auth.token.email == 'miqueljove99@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
     // Cada casa té una clau llarga i secreta que va dins l'enllaç.
     // Sense la clau no es pot llegir ni escriure res.
     match /cases/{casa}/{col}/{id} {
@@ -17,10 +22,11 @@ service cloud.firestore {
         && (!('nom' in request.resource.data)
             || (request.resource.data.nom is string && request.resource.data.nom.size() <= 60))
         && request.resource.data.t is int;
-      allow read: if request.auth != null
-        && request.auth.token.email == 'miqueljove99@gmail.com'
-        && request.auth.token.email_verified == true;
-      allow update, delete: if false;
+      allow read, delete: if esPropietari();
+      // El propietari només pot canviar la marca de llegit.
+      allow update: if esPropietari()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['llegit'])
+        && request.resource.data.llegit is bool;
     }
   }
 }
