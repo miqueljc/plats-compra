@@ -319,7 +319,7 @@ body.dragging{touch-action:none}
 .cpi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:6px 2px;min-height:46px}
 .cpi .nm{flex:1;min-width:0;display:flex;flex-direction:column}.cpi b{font-weight:500;font-size:15px}.cpi small{font-size:12px;color:var(--mute)}
 .cpi .ok,.cchip .ok{font-style:normal;color:var(--g2);font-weight:700;font-size:13px}.cpi .pl{font-style:normal;color:var(--mute);font-size:20px;width:20px;text-align:center}
-.cday{border-top:1px solid var(--line);padding:8px 2px}
+.cday{border-top:1px solid var(--line);padding:4px 2px 5px}
 .cweek{background:color-mix(in srgb,var(--wk,var(--card)) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--wk,var(--line)) 32%,var(--line));border-radius:20px;box-shadow:var(--sh);padding:4px 12px 6px;margin-bottom:14px}
 .cweek .cwh{color:color-mix(in srgb,var(--wk,var(--ink)) 72%,var(--ink))}
 .cweek .cday{border-top-color:color-mix(in srgb,var(--wk,var(--line)) 20%,var(--line))}
@@ -336,26 +336,28 @@ body.dragging{touch-action:none}
 .chd .cnote.on svg{fill:color-mix(in srgb,var(--wk,var(--g2)) 22%,transparent)}
 #cnw{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;animation:ovin .22s ease-out}#cnw[hidden]{display:none}
 #cnwb[hidden],#cnwd[hidden]{display:none}
-.chd b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chd small,.chd .cadd{white-space:nowrap;flex:none}
+.chd b,.chd small,.chd .cadd{white-space:nowrap;flex:none}
+.cnl{display:block;width:100%;text-align:left;background:none;border:0;padding:0 0 1px;margin-top:-2px;font:inherit;font-size:13px;color:color-mix(in srgb,var(--wk,var(--g2)) 60%,var(--ink));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cday.past .cnl{color:var(--mute)}
 .chd .cnote{width:26px;margin-right:-4px}
 #cnt{width:100%;min-height:120px;resize:vertical;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
-.cday.today{background:color-mix(in srgb,var(--av,var(--m)) 24%,var(--bg));border-radius:12px;border-top-color:transparent;padding:8px 10px;margin:4px -6px}
+.cday.today{background:color-mix(in srgb,var(--av,var(--m)) 24%,var(--bg));border-radius:12px;border-top-color:transparent;padding:4px 10px 6px;margin:3px -6px}
 .cday.today+.cday{border-top-color:transparent}
 .avui{display:inline-block;background:color-mix(in srgb,var(--av,var(--m)) 85%,#7a4a00);color:#fff;border-radius:7px;padding:1px 7px;font-size:12px;margin-right:2px;vertical-align:1px}
 .cday.today .cadd{color:color-mix(in srgb,var(--av,var(--m)) 45%,var(--ink))}
-.cday.we{background:color-mix(in srgb,var(--wk,#d0631d) 18%,var(--bg));border-radius:12px;border-top-color:transparent;padding:8px 10px;margin:4px -6px}
+.cday.we{background:color-mix(in srgb,var(--wk,#d0631d) 18%,var(--bg));border-radius:12px;border-top-color:transparent;padding:4px 10px 6px;margin:3px -6px}
 .cday.we+.cday{border-top-color:transparent}
 .cday.we .wd{color:color-mix(in srgb,var(--wk,#d0631d) 72%,var(--ink))}
 .cday.past{opacity:.6}
-.cchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.cchip{display:inline-flex;align-items:center;background:color-mix(in srgb,var(--k,var(--g2)) 15%,var(--bg));color:color-mix(in srgb,var(--k,var(--g2)) 65%,var(--ink));border:1.5px solid transparent;border-radius:12px;overflow:hidden}
+.cchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.cchip{display:inline-flex;align-items:center;border-radius:10px!important;background:color-mix(in srgb,var(--k,var(--g2)) 15%,var(--bg));color:color-mix(in srgb,var(--k,var(--g2)) 65%,var(--ink));border:1.5px solid transparent;border-radius:12px;overflow:hidden}
 .cchip.sel{border-color:color-mix(in srgb,var(--k,var(--g2)) 75%,var(--ink))}
 .cchip .ok{color:inherit!important}.cchip .dico{background:color-mix(in srgb,var(--k,var(--g2)) 28%,var(--bg))}
 .cchip .cdel{color:inherit!important;opacity:.7}
-.cchip .cpl,.cchip.past{display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:4px 4px 4px 8px;min-height:38px;font-size:14px;font-weight:500}
-.cchip.past{padding-right:10px}
-.cchip .dico{width:26px;height:26px;padding:3px}
-.cchip .cdel{background:none;border:0;color:var(--mute);font-size:18px;width:32px;min-height:38px}
+.cchip .cpl,.cchip.past{display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:2px 2px 2px 5px;min-height:28px;font-size:13px;font-weight:500;gap:5px}
+.cchip.past{padding-right:8px}
+.cchip .dico{width:20px;height:20px;padding:2px}
+.cchip .cdel{background:none;border:0;color:var(--mute);font-size:16px;width:26px;min-height:28px}
 .tgl{display:flex!important;align-items:flex-start;gap:12px;margin:18px 0 6px!important;cursor:pointer}
 .tgl input{position:absolute;opacity:0;width:1px;height:1px}
 .tgl .sw2{flex:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;transition:background .2s;margin-top:2px}
@@ -1072,12 +1074,11 @@ function rCal(){
       h+=`<div class="cweek${wo<0?' pastw':''}${wo===0?' curw':''}" style="--wk:${wkCol(wo)}"><h2 class="cwh">${nm}<span>${e(fmt(a))} – ${e(fmt(z))}</span></h2>`;
     }
     const wd=dt.toLocaleDateString('ca-ES',{weekday:'long'}),dm=dt.toLocaleDateString('ca-ES',{day:'numeric',month:'short'});
-    const rel=o===0?'Avui':o===1?'Demà':o===-1?'Ahir':'';
     const chips=ids.map((pid,i)=>{const p=byId[pid];if(!p)return'';const on=sel.has(pid);
       return past?`<span class="cchip past" style="--k:${catCol(p)}">${ico(p)}<span>${e(p.nombre||'Sense nom')}</span></span>`
         :`<span class="cchip${on?' sel':''}" style="--k:${catCol(p)}" data-drag="cal" data-k="${k}" data-i="${i}"><button class="cpl" data-p="${e(pid)}" aria-label="${e(p.nombre)}: tria ingredients">${ico(p)}<span>${e(p.nombre||'Sense nom')}</span>${on?'<i class="ok">✓</i>':''}</button><button class="cdel" data-cdel="${k}|${i}" aria-label="Treu ${e(p.nombre)} d'aquest dia">×</button></span>`}).join('');
     const we=dt.getDay()===0||dt.getDay()===6;
-    h+=`<section class="cday${past?' past':''}${o===0?' today':we?' we':''}${o>=0&&dt.getDay()===1&&o>0?' wk':''}" data-day="${k}"><div class="chd"><b>${o===0?'<span class="avui">Avui</span> ':rel?`${rel} · `:''}<span class="wd">${e(wd)}</span></b><small>${e(dm)}</small>${(()=>{const nt=dayNote(k);return past&&!nt?'':`<button class="cnote${nt?' on':''}" data-cnote="${k}" aria-label="${nt?'Nota del dia: '+e(nt.slice(0,60)):'Afegeix una nota a aquest dia'}">${NOTEIC}</button>`})()}${past?'':`<button class="lnk cadd" data-cadd="${k}">+ Afegeix plat</button>`}</div>${chips?`<div class="cchips">${chips}</div>`:(past?'':'')}</section>`;
+    h+=`<section class="cday${past?' past':''}${o===0?' today':we?' we':''}${o>=0&&dt.getDay()===1&&o>0?' wk':''}" data-day="${k}"><div class="chd"><b><span class="wd">${e(wd)}</span></b><small>${e(dm)}</small>${(()=>{const nt=dayNote(k);return past&&!nt?'':`<button class="cnote${nt?' on':''}" data-cnote="${k}" aria-label="${nt?'Nota del dia: '+e(nt.slice(0,60)):'Afegeix una nota a aquest dia'}">${NOTEIC}</button>`})()}${past?'':`<button class="lnk cadd" data-cadd="${k}">+ Afegeix plat</button>`}</div>${(()=>{const nt=dayNote(k).split('\n')[0].trim();return nt?`<button class="cnl" data-cnote="${k}">${e(nt)}</button>`:''})()}${chips?`<div class="cchips">${chips}</div>`:(past?'':'')}</section>`;
   }
   if(open)h+='</div>';
   h+=`<p class="note">Toca un plat d'un dia per triar-ne els ingredients. Mantén-lo premut i arrossega'l per canviar-lo de dia. Els dies passats només es poden consultar.</p>`;
