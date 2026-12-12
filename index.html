@@ -329,6 +329,16 @@ body.dragging{touch-action:none}
 .cweek .cday:first-of-type{border-top:0}
 .chd{display:flex;align-items:baseline;gap:8px;min-height:32px}.chd b{font-size:15px}.chd .wd{text-transform:capitalize}.chd small{color:var(--mute);font-size:12px}
 .chd .cadd{margin-left:auto}
+.chd .cnote{margin-left:auto;align-self:center;flex:none;width:30px;height:30px;margin-top:-4px;margin-bottom:-4px;border:0;border-radius:8px;background:none;color:var(--mute);display:grid;place-items:center;padding:0;opacity:.55}
+.chd .cnote+.cadd{margin-left:0}
+.chd .cnote svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chd .cnote.on{opacity:1;color:color-mix(in srgb,var(--wk,var(--g2)) 80%,var(--ink))}
+.chd .cnote.on svg{fill:color-mix(in srgb,var(--wk,var(--g2)) 22%,transparent)}
+#cnw{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;animation:ovin .22s ease-out}#cnw[hidden]{display:none}
+#cnwb[hidden],#cnwd[hidden]{display:none}
+.chd b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chd small,.chd .cadd{white-space:nowrap;flex:none}
+.chd .cnote{width:26px;margin-right:-4px}
+#cnt{width:100%;min-height:120px;resize:vertical;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 .cday.today{background:color-mix(in srgb,var(--av,var(--m)) 24%,var(--bg));border-radius:12px;border-top-color:transparent;padding:8px 10px;margin:4px -6px}
 .cday.today+.cday{border-top-color:transparent}
 .avui{display:inline-block;background:color-mix(in srgb,var(--av,var(--m)) 85%,#7a4a00);color:#fff;border-radius:7px;padding:1px 7px;font-size:12px;margin-right:2px;vertical-align:1px}
@@ -400,6 +410,11 @@ body.dragging{touch-action:none}
 </nav>
 <div id="toast" role="status"><span id="tmsg"></span><button id="tundo">Desfés</button></div>
 <div id="sug" hidden></div>
+<div id="cnw" hidden><div class="sheet" role="dialog" aria-labelledby="cnwt">
+  <div class="sh"><h2 id="cnwt">Nota</h2><button class="x" id="cnwx" aria-label="Tanca">×</button></div>
+  <textarea id="cnt" maxlength="500" placeholder="Ex.: Sopar a casa dels avis · Comprar pa al matí"></textarea>
+  <div class="row" style="margin-top:12px" id="cnwb"><button class="btn" id="cnws">Desa</button><button class="btn ghost" id="cnwd">Esborra la nota</button></div>
+</div></div>
 <div id="ied" hidden><div class="sheet" role="dialog" aria-labelledby="iedt">
   <div class="sh"><h2 id="iedt">Edita el producte</h2><button class="x" id="iedx" aria-label="Tanca">×</button></div>
   <form id="iedf" autocomplete="off">
@@ -816,12 +831,13 @@ function rPreus(){
 /* ---------- esdeveniments ---------- */
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('button');if(!t||t.closest('#rcpt')||t.closest('#calpick')||t.closest('#opts')||t.closest('#sug')||t.closest('#pas')||t.closest('#isel')||t.id==='optb')return;
+  if(t.dataset.cnote){openNote(t.dataset.cnote);return}
   if(t.dataset.cadd){cpDay=t.dataset.cadd;$('#cpq').value='';rCalPick();$('#calpick').hidden=false;return}
   if(t.dataset.cdel){const[k,i]=t.dataset.cdel.split('|'),arr=[...dayPl(k)],pid=arr[+i],p=S.platos.find(x=>x.id===pid);
     const still=[...Array(15).keys()].some(o=>{const kk=dKey(o);return kk!==k?dayPl(kk).includes(pid):arr.filter(x=>x===pid).length>1});
     const rm=still?[]:S.lista.filter(x=>(x.p||[]).includes(pid));const nr=rm.filter(x=>!x.m&&(x.p||[]).every(y=>y===pid)).length;
     snap(`Tret de ${dDate(k).toLocaleDateString('ca-ES',{weekday:'long'})}: ${p?p.nombre:''}${nr?` i ${nr} ${nr===1?'ingredient':'ingredients'} de la llista`:''}`,['app','lista'],nr?10000:4500);arr.splice(+i,1);
-    if(arr.length)put('app',{id:'d-'+k,p:arr});else del('app','d-'+k);
+    saveDay(k,arr);
     rm.forEach(x=>{const q=(x.p||[]).filter(y=>y!==pid);if(q.length||x.m)put('lista',{...x,p:q});else del('lista',x.id)});
     render();return}
   if(t.dataset.fold!=null){const k=t.dataset.fold;folds.has(k)?folds.delete(k):folds.add(k);try{localStorage.setItem('plegats',JSON.stringify([...folds]))}catch(_){}render();return}
@@ -863,7 +879,7 @@ document.addEventListener('click',ev=>{
   if(t.id==='mas'){p.ings.push({n:'',s:''});$('#ings').insertAdjacentHTML('beforeend',ingRow(p.ings.at(-1),p.ings.length-1));$('#ings .ing:last-child input').focus();return}
   if(t.dataset.del!=null){p.ings.splice(+t.dataset.del,1);$('#ings').innerHTML=p.ings.map(ingRow).join('');put('platos',p);return}
   if(t.id==='dupl'){exitEditor();const c={...JSON.parse(JSON.stringify(p)),id:uid(),nombre:(p.nombre||'Plat')+' (còpia)',o:(p.o||0)+.5};delete c.ej;put('platos',c);editing=c.id;render();scrollTo(0,0);toast('Plat duplicat: ara edites la còpia');return}
-  if(t.id==='borrar'){twice(t,'del','Toca un altre cop per esborrar',()=>{snap('Plat esborrat: '+(p.nombre||'Sense nom'),['platos','lista','app'],10000);quitarPlato(p.id);[...S.app].forEach(d=>{if(d.id.startsWith('d-')&&(d.p||[]).includes(p.id)){const q=d.p.filter(x=>x!==p.id);if(q.length)put('app',{...d,p:q});else del('app',d.id)}});del('platos',p.id);editing=null;render()});return}
+  if(t.id==='borrar'){twice(t,'del','Toca un altre cop per esborrar',()=>{snap('Plat esborrat: '+(p.nombre||'Sense nom'),['platos','lista','app'],10000);quitarPlato(p.id);[...S.app].forEach(d=>{if(d.id.startsWith('d-')&&(d.p||[]).includes(p.id)){const q=d.p.filter(x=>x!==p.id);if(q.length||d.n)put('app',{...d,p:q});else del('app',d.id)}});del('platos',p.id);editing=null;render()});return}
 });
 document.addEventListener('input',ev=>{
   const t=ev.target;
@@ -926,7 +942,7 @@ function exitEditor(){
 
 /* ---------- botó «enrere» del mòbil: tanca la finestra oberta o surt de l'editor ---------- */
 let navGuard=false,navSkip=0;
-function anyLayer(){return!!editing||!$('#rcpt').hidden||!$('#calpick').hidden||!$('#isel').hidden||!$('#pas').hidden||!$('#opts').hidden||!$('#colw').hidden||!$('#ied').hidden}
+function anyLayer(){return!!editing||!$('#rcpt').hidden||!$('#calpick').hidden||!$('#isel').hidden||!$('#pas').hidden||!$('#opts').hidden||!$('#colw').hidden||!$('#ied').hidden||!$('#cnw').hidden}
 function syncNav(){
   const want=anyLayer();
   if(want&&!navGuard){history.pushState({g:1},'',location.href);navGuard=true}
@@ -935,7 +951,8 @@ function syncNav(){
 addEventListener('popstate',()=>{
   if(navSkip){navSkip--;return}
   navGuard=false;
-  if(!$('#ied').hidden){$('#ied').hidden=true;acHide()}
+  if(!$('#cnw').hidden)closeNote();
+  else if(!$('#ied').hidden){$('#ied').hidden=true;acHide()}
   else if(!$('#colw').hidden)$('#colw').hidden=true;
   else if(!$('#rcpt').hidden){$('#rcpt').hidden=true;rc=null}
   else if(!$('#isel').hidden){$('#isel').hidden=true;isel=null}
@@ -1032,6 +1049,9 @@ const dDate=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12
 const dayOff=k=>Math.round((dDate(k)-dDate(dKey(0)))/864e5);
 const WKDEF={'-1':'#8a978f','0':'#1f8a4c','1':'#2f6fd6','2':'#8a4fd1'};
 const wkCol=wo=>{const k=String(Math.max(-1,Math.min(2,wo)));return cx('wk',k)||WKDEF[k]};
+const dayNote=k=>{const d=appDoc('d-'+k);return d&&typeof d.n==='string'?d.n:''};
+function saveDay(k,p,n=dayNote(k)){n=(n||'').trim();if(p.length||n)put('app',{id:'d-'+k,p,...(n?{n}:{})});else del('app','d-'+k)}
+const NOTEIC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z M14.5 3.5V7.5H18.5 M9 12h6.5M9 15.5h4.5"/></svg>';
 const dayPl=k=>{const d=appDoc('d-'+k);return d&&Array.isArray(d.p)?d.p:[]};
 let cpDay=null,calScroll=true,calPruned=false;
 function lastMade(pid){for(let o=-1;o>=-21;o--)if(dayPl(dKey(o)).includes(pid))return -o;return null}
@@ -1057,7 +1077,7 @@ function rCal(){
       return past?`<span class="cchip past" style="--k:${catCol(p)}">${ico(p)}<span>${e(p.nombre||'Sense nom')}</span></span>`
         :`<span class="cchip${on?' sel':''}" style="--k:${catCol(p)}" data-drag="cal" data-k="${k}" data-i="${i}"><button class="cpl" data-p="${e(pid)}" aria-label="${e(p.nombre)}: tria ingredients">${ico(p)}<span>${e(p.nombre||'Sense nom')}</span>${on?'<i class="ok">✓</i>':''}</button><button class="cdel" data-cdel="${k}|${i}" aria-label="Treu ${e(p.nombre)} d'aquest dia">×</button></span>`}).join('');
     const we=dt.getDay()===0||dt.getDay()===6;
-    h+=`<section class="cday${past?' past':''}${o===0?' today':we?' we':''}${o>=0&&dt.getDay()===1&&o>0?' wk':''}" data-day="${k}"><div class="chd"><b>${o===0?'<span class="avui">Avui</span> ':rel?`${rel} · `:''}<span class="wd">${e(wd)}</span></b><small>${e(dm)}</small>${past?'':`<button class="lnk cadd" data-cadd="${k}">+ Afegeix plat</button>`}</div>${chips?`<div class="cchips">${chips}</div>`:(past?'':'')}</section>`;
+    h+=`<section class="cday${past?' past':''}${o===0?' today':we?' we':''}${o>=0&&dt.getDay()===1&&o>0?' wk':''}" data-day="${k}"><div class="chd"><b>${o===0?'<span class="avui">Avui</span> ':rel?`${rel} · `:''}<span class="wd">${e(wd)}</span></b><small>${e(dm)}</small>${(()=>{const nt=dayNote(k);return past&&!nt?'':`<button class="cnote${nt?' on':''}" data-cnote="${k}" aria-label="${nt?'Nota del dia: '+e(nt.slice(0,60)):'Afegeix una nota a aquest dia'}">${NOTEIC}</button>`})()}${past?'':`<button class="lnk cadd" data-cadd="${k}">+ Afegeix plat</button>`}</div>${chips?`<div class="cchips">${chips}</div>`:(past?'':'')}</section>`;
   }
   if(open)h+='</div>';
   h+=`<p class="note">Toca un plat d'un dia per triar-ne els ingredients. Mantén-lo premut i arrossega'l per canviar-lo de dia. Els dies passats només es poden consultar.</p>`;
@@ -1077,7 +1097,7 @@ cpEl.addEventListener('click',ev=>{
   if(ev.target===cpEl||ev.target.closest('#cpx')||ev.target.closest('#cpok')){cpEl.hidden=true;cpDay=null;render();return}
   const b=ev.target.closest('[data-cpadd]');if(!b||!cpDay)return;
   const pid=b.dataset.cpadd,p=S.platos.find(x=>x.id===pid);
-  put('app',{id:'d-'+cpDay,p:[...dayPl(cpDay),pid]});cpEl.hidden=true;cpDay=null;render();
+  saveDay(cpDay,[...dayPl(cpDay),pid]);cpEl.hidden=true;cpDay=null;render();
   if(p)openSel(p);
 });
 $('#cpq').addEventListener('input',()=>rCalPick());
@@ -1186,8 +1206,7 @@ function endDrag(){
   if(d.kind==='cal'){document.querySelectorAll('.cday.drop').forEach(x=>x.classList.remove('drop'));
     const from=d.el.dataset.k,i=+d.el.dataset.i,to=d.to;if(!to||to===from)return;
     const a=[...dayPl(from)],pid=a[i];if(!pid)return;snap('Plat mogut de dia','app');a.splice(i,1);
-    if(a.length)put('app',{id:'d-'+from,p:a});else del('app','d-'+from);
-    put('app',{id:'d-'+to,p:[...dayPl(to),pid]});render();return}
+    saveDay(from,a);saveDay(to,[...dayPl(to),pid]);render();return}
   if(d.kind==='ing'){const p=editing&&S.platos.find(x=>x.id===editing);if(!p)return;
     const old=p.ings,ord=[...d.root.querySelectorAll('.ing')].map(r=>+r.dataset.k);p.ings=ord.map(k=>old[k]).filter(Boolean);
     $('#ings').innerHTML=p.ings.map(ingRow).join('');put('platos',p);return}
@@ -1234,6 +1253,16 @@ function openOpts(){rOpts();$('#calon').checked=calOn();$('#preon').checked=preO
 function closeOpts(){opts.hidden=true}
 function rOffl(){$('#offl').hidden=navigator.onLine!==false}
 addEventListener('online',rOffl);addEventListener('offline',rOffl);rOffl();
+const cnwEl=$('#cnw');let cnDay=null;
+function openNote(k){cnDay=k;const past=k<dKey(0),nt=dayNote(k);
+  $('#cnwt').textContent='Nota · '+dDate(k).toLocaleDateString('ca-ES',{weekday:'long',day:'numeric',month:'long'});
+  const ta=$('#cnt');ta.value=nt;ta.readOnly=past;$('#cnwb').hidden=past;$('#cnwd').hidden=!nt;cnwEl.hidden=false;if(!past)ta.focus()}
+function closeNote(){cnwEl.hidden=true;cnDay=null}
+cnwEl.addEventListener('click',ev=>{
+  if(ev.target===cnwEl||ev.target.closest('#cnwx')){closeNote();return}
+  if(ev.target.closest('#cnws')&&cnDay){const v=$('#cnt').value.trim(),old=dayNote(cnDay);if(v!==old){snap(v?'Nota desada':'Nota esborrada','app');saveDay(cnDay,dayPl(cnDay),v)}closeNote();render();return}
+  if(ev.target.closest('#cnwd')&&cnDay){snap('Nota esborrada','app');saveDay(cnDay,dayPl(cnDay),'');closeNote();render()}
+});
 const iedEl=$('#ied');let iedId=null;
 function openIed(id){const x=S.lista.find(y=>y.id===id);if(!x)return;iedId=id;
   $('#iedn').value=x.n;$('#ieds').value=x.s||'';const sc=secOf(x.n);
@@ -1334,7 +1363,7 @@ sug.addEventListener('click',ev=>{
 });
 document.addEventListener('input',ev=>{if(ev.target.dataset&&ev.target.dataset.ac)acShow(ev.target)});
 document.addEventListener('focusout',ev=>{if(ev.target===acIn)acHide()});
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){acHide();if(!iedEl.hidden){iedEl.hidden=true;return}if(!colw.hidden){colw.hidden=true;return}if(!cpEl.hidden){cpEl.hidden=true;cpDay=null;render()}if(!opts.hidden)closeOpts();if(!pas.hidden)pas.hidden=true;if(!iselEl.hidden){iselEl.hidden=true;isel=null}}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){acHide();if(!cnwEl.hidden){closeNote();return}if(!iedEl.hidden){iedEl.hidden=true;return}if(!colw.hidden){colw.hidden=true;return}if(!cpEl.hidden){cpEl.hidden=true;cpDay=null;render()}if(!opts.hidden)closeOpts();if(!pas.hidden)pas.hidden=true;if(!iselEl.hidden){iselEl.hidden=true;isel=null}}});
 addEventListener('scroll',()=>{if(acIn&&document.activeElement!==acIn)acHide()},{passive:true});
 addEventListener('resize',()=>{if(acIn)acShow(acIn)});
 
